@@ -11,6 +11,7 @@ Audit, tighten, and port fast GitHub Actions CI workflows for any repository wit
 Before changing anything, read the `## Repo conventions` section of the project's `CLAUDE.md` (or `AGENTS.md`). If the section or any entry this skill uses is missing, stop and tell the user to run `/busywork:setup`. Then follow it:
 
 - `issue-first: yes`: open a GitHub issue first and have the PR close it with `Closes #N`.
+- `integration-branch`: new branches start from it and their PRs target it (`gh pr create --base <branch>`). With `none`, use the default branch.
 - `worktree-dir`: create the worktree for the change there.
 - `merge-method`: merge the PR with that method.
 - `docs-with-change: yes`: update the CI docs in the same branch.

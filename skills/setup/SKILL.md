@@ -1,6 +1,6 @@
 ---
 name: setup
-description: Sets up the repo conventions the busywork skills follow (merge method, issue-first, release branches, worktree folder, docs, code comments) and writes them to the project's CLAUDE.md. Use once per repo before the other busywork skills, when a busywork skill asks for it, or when the user wants to change how the agent merges, branches or documents in this repo.
+description: Sets up the repo conventions the busywork skills follow (merge method, integration branch, issue-first, release branches, worktree folder, docs, code comments) and writes them to the project's CLAUDE.md. Use once per repo before the other busywork skills, when a busywork skill asks for it, or when the user wants to change how the agent merges, branches or documents in this repo.
 license: MIT
 ---
 
@@ -14,6 +14,7 @@ The other busywork skills never guess how a repo works. They read a `## Repo con
 ## Repo conventions
 
 - merge-method: merge
+- integration-branch: devel
 - issue-first: yes
 - keep-release-branches: yes
 - worktree-dir: .claude/worktrees
@@ -24,6 +25,7 @@ The other busywork skills never guess how a repo works. They read a `## Repo con
 | Entry | Values | Default | What it controls |
 |---|---|---|---|
 | `merge-method` | `merge`, `squash`, `rebase` | `merge` | How pull requests are merged, and how a branch takes in its base on conflicts (`git merge` for `merge` and `squash`, `git rebase` for `rebase`). |
+| `integration-branch` | branch name, `none` | `devel` | Where work PRs go. With a branch name, new branches start from it and their PRs target it; a release is a PR from it to the default branch. With `none`, work PRs target the default branch. |
 | `issue-first` | `yes`, `no` | `yes` | Every bug or change becomes a GitHub issue before work starts, and the PR closes it with `Closes #N`. |
 | `keep-release-branches` | `yes`, `no` | `yes` | Release branches are never deleted, locally or on the remote. |
 | `worktree-dir` | relative path | `.claude/worktrees` | Where new git worktrees go. The folder must be in `.gitignore`. |
@@ -40,9 +42,10 @@ The other busywork skills never guess how a repo works. They read a `## Repo con
 2. **Read the current values.** If the file already has a `## Repo conventions` section, read its entries. They are the starting values; entries it lacks start from the defaults.
 3. **Ask.** Ask about every entry in one message: the table above with the current value of each, and the question "Which ones should change?". If the user already said what they want (for example "use the defaults" or "set merge-method to squash"), apply it without asking.
 4. **Write.** The section runs from its heading to the next `## ` heading or the end of the file. Replace it in place, or append it at the end of the file. If there are several, write the result into the first and delete the others. Keep exactly one `## Repo conventions` section, in the order of the table, and touch nothing else in the file.
-5. **Worktree folder.** If `worktree-dir` is not ignored by git (`git check-ignore -q <dir>/x` fails), add it to `.gitignore`.
-6. **Report.** Show the section as written and the file it went to.
+5. **Integration branch.** If `integration-branch` is not `none` and the branch does not exist on the remote (`git ls-remote --heads origin <branch>` prints nothing), create it from the default branch with `git push origin origin/<default>:refs/heads/<branch>`. Never change the repo's default branch.
+6. **Worktree folder.** If `worktree-dir` is not ignored by git (`git check-ignore -q <dir>/x` fails), add it to `.gitignore`.
+7. **Report.** Show the section as written, the file it went to, and whether the integration branch was created.
 
 ## Rules for the other skills
 
-Every busywork skill that depends on a convention reads it from this section. When an entry it needs is missing, it stops before changing anything and tells the user to run `/busywork:setup`.
+Every busywork skill that depends on a convention reads it from this section. When an entry it needs is missing, it stops before changing anything and tells the user to run `/busywork:setup`. Every skill that creates a branch or opens a PR starts from `integration-branch` and targets it, or the default branch when it is `none`.
