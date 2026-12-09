@@ -19,6 +19,13 @@
     "skills"
   ],
   "skills": [
-    "./skills/setup"
+    "./skills/setup",
+    "./skills/improve",
+    "./skills/fast-ci",
+    "./skills/quality-ci",
+    "./skills/merge-prs",
+    "./skills/release",
+    "./skills/readme",
+    "./skills/docs"
   ]
 }
