@@ -1,0 +1,54 @@
+name: claude-review
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+
+permissions:
+  contents: read
+  pull-requests: write
+  id-token: write
+
+concurrency:
+  group: claude-review-${{ github.ref }}
+  cancel-in-progress: ${{ github.actor != 'dependabot[bot]' }}
+
+jobs:
+  review:
+    if: >-
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.actor != 'dependabot[bot]' &&
+      !github.event.pull_request.draft
+    runs-on: ubuntu-latest
+    env:
+      HAS_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN != '' }}
+      PR_NUMBER: ${{ github.event.pull_request.number }}
+    steps:
+      - if: env.HAS_TOKEN != 'true'
+        run: echo "::notice::Secret CLAUDE_CODE_OAUTH_TOKEN is missing, review skipped"
+      - if: env.HAS_TOKEN == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+      - if: env.HAS_TOKEN == 'true'
+        uses: anthropics/claude-code-action@f27be6b65a4652f08a2ba3cff79114829b588967
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          show_full_output: true
+          prompt: |
+            REPO: ${{ github.repository }}
+            PR NUMBER: ${{ env.PR_NUMBER }}
+
+            Review this frontend PR. Lint, typecheck, tests, build, e2e with axe, Lighthouse and npm audit already run in CI: do not repeat them.
+            Look for what CI cannot see:
+            - wrong logic, edge cases, missing empty, error and loading states;
+            - security: unsanitized HTML (dangerouslySetInnerHTML, innerHTML), secrets or keys in the client, user input or URLs used unchecked, unnecessary new dependencies;
+            - accessibility that axe misses: focus order, keyboard use, alt text that says nothing, motion without prefers-reduced-motion;
+            - performance: images without dimensions, a growing bundle, work repeated on every render;
+            - docs or README that the change makes stale.
+            Report only concrete findings, each with file:line and the scenario that breaks. If you find nothing, say so in one line.
+            Write in English.
+
+            Use `gh pr comment` for the summary and `mcp__github_inline_comment__create_inline_comment` (with `confirmed: true`) for specific lines. Post only GitHub comments, do not reply in chat.
+          claude_args: |
+            --allowedTools "mcp__github_inline_comment__create_inline_comment,Bash(gh pr comment:*),Bash(gh pr diff:*),Bash(gh pr view:*),Read,Grep,Glob"

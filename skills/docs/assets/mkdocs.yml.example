@@ -1,0 +1,79 @@
+site_url: https://<site-url>/
+site_name: <Project> - Architecture & Engineering
+site_description: Technical documentation for <Project>
+copyright: "&copy; <year> <public author> &middot; <Project>"
+theme:
+  name: material
+  language: en
+  logo: assets/images/logo.png
+  favicon: assets/images/favicon.png
+  font:
+    text: Inter
+    code: JetBrains Mono
+  palette:
+    - media: "(prefers-color-scheme)"
+      toggle:
+        icon: material/brightness-auto
+        name: Switch to light theme
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: custom
+      accent: custom
+      toggle:
+        icon: material/weather-night
+        name: Switch to dark theme
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: custom
+      accent: custom
+      toggle:
+        icon: material/weather-sunny
+        name: Follow system theme
+  features:
+    - navigation.tabs
+    - navigation.tabs.sticky
+    - navigation.sections
+    - navigation.instant
+    - navigation.instant.progress
+    - navigation.tracking
+    - navigation.top
+    - navigation.footer
+    - toc.follow
+    - search.suggest
+    - search.highlight
+    - content.code.copy
+extra_css:
+  - stylesheets/extra.css
+markdown_extensions:
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+  - admonition
+  - pymdownx.details
+  - pymdownx.highlight:
+      anchor_linenums: true
+  - pymdownx.inlinehilite
+  - attr_list
+  - md_in_html
+  - tables
+  - toc:
+      permalink: true
+nav:
+  - Executive Summary: index.md
+  - System Architecture: architecture.md
+  - Deep Dives:
+      - <Technical decision>: deep-dives/<topic>.md
+  - Developer Guide:
+      - Setup and Code Quality: dev-guide/setup.md
+      - CI/CD Pipeline: dev-guide/ci-cd.md
+
+repo_url: https://github.com/<owner>/<repo>
+repo_name: <owner>/<repo>
+
+extra:
+  social:
+    - icon: fontawesome/brands/github
+      link: https://github.com/<owner>
+      name: GitHub Profile

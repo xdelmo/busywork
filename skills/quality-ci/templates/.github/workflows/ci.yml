@@ -1,0 +1,180 @@
+name: ci
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  BUILD_DIR: out
+
+jobs:
+  changes:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      code: ${{ steps.plan.outputs.code }}
+      full: ${{ steps.plan.outputs.full }}
+    steps:
+      - id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          EVENT_NAME: ${{ github.event_name }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.sha }}
+        run: |
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            printf 'code=true\nfull=true\n' >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          truncated=0
+          files=""
+          if [ "$EVENT_NAME" = "pull_request" ]; then
+            if ! files=$(gh api --paginate "repos/$GH_REPO/pulls/$PR_NUMBER/files" --jq '.[] | .filename, (.previous_filename // empty)'); then
+              truncated=1
+            fi
+          else
+            if [ -z "$BEFORE" ] || [ "$BEFORE" = "0000000000000000000000000000000000000000" ]; then
+              truncated=1
+            elif files=$(gh api "repos/$GH_REPO/compare/$BEFORE...$AFTER" --jq '(if (.files | length) >= 300 then "__TRUNCATED__" else empty end), (.files[] | .filename, (.previous_filename // empty))'); then
+              printf '%s\n' "$files" | grep -qx '__TRUNCATED__' && truncated=1
+            else
+              truncated=1
+            fi
+          fi
+          printf '%s\n' "$files" | TRUNCATED="$truncated" EVENT_NAME="$EVENT_NAME" node -e '
+            const fs = require("node:fs");
+            const docsRe = /^([^/]+\.md|LICENSE|mkdocs\.yml|\.(editorconfig|gitignore|gitattributes)|(docs|\.vscode|\.github\/ISSUE_TEMPLATE)\/.*|\.github\/dependabot\.yml|\.github\/workflows\/(?!ci\.ya?ml$)[^/]+\.ya?ml)$/;
+            const lines = fs.readFileSync(0, "utf8").split(/\r?\n/).map((s) => s.trim()).filter((s) => s && s !== "__TRUNCATED__");
+            const code = process.env.TRUNCATED === "1" || lines.length === 0 || lines.some((f) => !docsRe.test(f));
+            const full = code && process.env.EVENT_NAME === "pull_request";
+            console.log(`code=${String(code)}`);
+            console.log(`full=${String(full)}`);
+          ' | tee -a "$GITHUB_OUTPUT"
+
+  check:
+    needs: changes
+    runs-on: ubuntu-latest
+    steps:
+      - if: needs.changes.outputs.code != 'true'
+        run: echo "docs-only change, skipping code checks"
+      - if: needs.changes.outputs.code == 'true'
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - if: needs.changes.outputs.code == 'true'
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - if: needs.changes.outputs.code == 'true'
+        run: npm ci --no-audit --no-fund
+      - if: needs.changes.outputs.code == 'true'
+        run: npm run lint -- --max-warnings=0
+      - if: needs.changes.outputs.code == 'true'
+        run: npm run typecheck
+      - if: needs.changes.outputs.code == 'true'
+        run: npm test
+      - if: needs.changes.outputs.code == 'true'
+        run: npm audit --omit=dev --audit-level=high
+
+  build:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-latest
+    outputs:
+      pw_version: ${{ steps.pw.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npm run build
+      - id: pw
+        run: echo "version=$(node -p "require('./node_modules/@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: site
+          path: ${{ env.BUILD_DIR }}
+          retention-days: 3
+
+  e2e:
+    needs: [changes, build]
+    if: needs.changes.outputs.full == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - uses: actions/download-artifact@v8
+        with:
+          name: site
+          path: ${{ env.BUILD_DIR }}
+      - id: pw-cache
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ needs.build.outputs.pw_version }}
+      - if: steps.pw-cache.outputs.cache-hit != 'true'
+        run: npx playwright install --with-deps chromium
+      - run: npm run e2e
+      - if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report
+          path: test-results
+          retention-days: 7
+
+  lighthouse:
+    needs: [changes, build]
+    if: needs.changes.outputs.full == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - uses: actions/download-artifact@v8
+        with:
+          name: site
+          path: ${{ env.BUILD_DIR }}
+      - run: npm run lhci
+      - if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: lighthouse
+          path: .lighthouseci
+          retention-days: 7
+
+  ci-ok:
+    if: always()
+    needs: [changes, check, build, e2e, lighthouse]
+    runs-on: ubuntu-latest
+    steps:
+      - if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+        run: exit 1
+      - run: echo ok
