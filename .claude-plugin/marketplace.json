@@ -1,0 +1,14 @@
+{
+  "name": "xdelmo",
+  "owner": { "name": "xdelmo", "url": "https://github.com/xdelmo" },
+  "description": "Agent skills for the busywork of a repo.",
+  "plugins": [
+    {
+      "name": "busywork",
+      "source": "./",
+      "description": "Let agents do the busywork of a repo: fast and quality CI, merging PRs, releases, README, docs, and a self-improvement loop.",
+      "category": "productivity",
+      "tags": ["github", "ci", "github-actions", "release", "automation", "docs"]
+    }
+  ]
+}
