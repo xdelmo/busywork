@@ -21,6 +21,7 @@ Read the `## Repo conventions` section of the project's `CLAUDE.md` (or `AGENTS.
 - `worktree-dir`: where round worktrees go.
 - `issue-first: yes`: every round opens an issue first and the PR says `Closes #N`. `no`: no issue, the PR describes the evidence itself.
 - `merge-method`: how the PR is merged, as in `/busywork:merge-prs`.
+- `integration-branch`: new branches start from it and their PRs target it (`gh pr create --base <branch>`). With `none`, use the default branch.
 - `docs-with-change: yes`: docs that the change makes stale go in the same PR.
 - `code-comments`: `avoid` means no comments in new code (only lines a program reads stay); `allow` leaves it to the project style.
 

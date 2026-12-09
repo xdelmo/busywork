@@ -10,7 +10,7 @@ Gets open pull requests landed: inspects them, merges the green ones, unblocks c
 
 ## Conventions
 
-Read the `## Repo conventions` section of the project's `CLAUDE.md` (or `AGENTS.md`). Needed: `merge-method`, `keep-release-branches`, `worktree-dir`. If one is missing, stop before changing anything and tell the user to run `/busywork:setup`.
+Read the `## Repo conventions` section of the project's `CLAUDE.md` (or `AGENTS.md`). Needed: `merge-method`, `integration-branch`, `keep-release-branches`, `worktree-dir`. If one is missing, stop before changing anything and tell the user to run `/busywork:setup`.
 
 - Merge flag from `merge-method`: `merge` -> `gh pr merge <n> --merge`, `squash` -> `--squash`, `rebase` -> `--rebase`.
 - Bringing the base into a conflicted or behind branch: `git merge origin/<base>` for `merge` and `squash`, `git rebase origin/<base>` for `rebase` (then `git push --force-with-lease`, only for `rebase`). Otherwise never force-push.
@@ -19,7 +19,7 @@ Read the `## Repo conventions` section of the project's `CLAUDE.md` (or `AGENTS.
 
 Other rules:
 
-- Release PRs (into the default branch from `devel` or `release/*`) are analyzed and reported, never merged without an explicit yes from the user in this session.
+- Release PRs (into the default branch from `integration-branch` or `release/*`) are analyzed and reported, never merged without an explicit yes from the user in this session.
 - Red or pending is not green. Never `--admin`, never merge with failing checks, never re-run CI until it passes by luck.
 - The project's own instructions may add checks (merge order, ship scripts): follow them.
 
@@ -57,7 +57,7 @@ Zero runs means no CI, so not green: report it instead of merging. A new non-emp
 |---|---|---|
 | Draft or held | `isDraft`, label `do-not-merge`/`hold`/`blocked`/`wip`, `[WIP]` in title | skip, report |
 | Changes requested | `reviewDecision: CHANGES_REQUESTED` | do not merge, report who asked |
-| Release | base default branch from `devel`/`release/*` | analyze, then ask for the yes |
+| Release | base default branch from `integration-branch`/`release/*` | analyze, then ask for the yes |
 | Green | checks passed, `mergeStateStatus` `CLEAN` or `HAS_HOOKS` | merge (section 4) |
 | Pending | `gh pr checks` exit 8 (even if `BLOCKED`: often only the running check blocks) | wait (section 3) |
 | Red | failed checks, or `UNSTABLE` | diagnose and report (section 5) |

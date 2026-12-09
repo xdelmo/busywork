@@ -11,6 +11,7 @@ The template lives in `templates/` next to this file. Copy it into the project a
 Before changing anything, read the `## Repo conventions` section of the project's `CLAUDE.md` (or `AGENTS.md`). If the section or any entry this skill uses is missing, stop and tell the user to run `/busywork:setup`; create no file. Then follow it:
 
 - `issue-first: yes`: open a GitHub issue first and have the PR close it with `Closes #N`.
+- `integration-branch`: new branches start from it and their PRs target it (`gh pr create --base <branch>`). With `none`, use the default branch.
 - `worktree-dir`: do the work in a worktree there.
 - `merge-method`: merge the PR with that method; enable the matching `allow_*_merge` setting in step 5.
 - `docs-with-change: yes`: update docs the change makes stale in the same PR.

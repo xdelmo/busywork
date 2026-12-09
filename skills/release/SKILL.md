@@ -1,6 +1,6 @@
 ---
 name: release
-description: Publishes a release after merging to the default branch: SemVer from Conventional Commits, version files, annotated tag, GitHub Release notes. Also closes leftover issues and cleans merged branches and worktrees. Use when a release PR lands or the user says "cut a release", "release this", "tag it", "publish a version", "create a GitHub release", "bump the version", "what version would this be?".
+description: Publishes a release: opens the release PR from the integration branch (such as devel) to the default branch, then SemVer from Conventional Commits, version files, annotated tag, GitHub Release notes. Also closes leftover issues and cleans merged branches and worktrees. Use when a release PR lands or the user says "cut a release", "release this", "tag it", "publish a version", "create a GitHub release", "bump the version", "what version would this be?".
 license: MIT
 ---
 
@@ -10,11 +10,12 @@ A release keeps four places aligned: the version in the project files (`package.
 
 ## Conventions
 
-Read the `## Repo conventions` section of the project's `CLAUDE.md` (or `AGENTS.md`). Needed: `merge-method`, `issue-first`, `keep-release-branches`, `docs-with-change`. If one is missing, stop before changing anything and tell the user to run `/busywork:setup`.
+Read the `## Repo conventions` section of the project's `CLAUDE.md` (or `AGENTS.md`). Needed: `merge-method`, `integration-branch`, `issue-first`, `keep-release-branches`, `docs-with-change`. If one is missing, stop before changing anything and tell the user to run `/busywork:setup`.
 
 - `issue-first: yes`: run section 5 (close leftover issues) and cite issues with `Closes #N` in any PR you open. `no`: skip section 5 and do not mention issue numbers you did not find in the PRs.
 - `keep-release-branches: yes`: release branches are never deleted, locally or on the remote. `no`: a release branch whose PR is merged is deleted in section 6.
-- `merge-method` decides how section 5 finds the shipped PRs.
+- `merge-method` decides how the release PR is merged and how section 5 finds the shipped PRs.
+- `integration-branch`: with a branch name, section 4 ships it through a release PR to the default branch. With `none`, section 4 releases straight from the default branch.
 - `docs-with-change: yes`: section 2 applies and suggests `/busywork:readme` and `/busywork:docs`. `no`: skip section 2.
 
 ## 1. Read the project first
@@ -22,7 +23,7 @@ Read the `## Repo conventions` section of the project's `CLAUDE.md` (or `AGENTS.
 Project rules win over this skill. Look, in order, for:
 - `CLAUDE.md` and a release doc (`docs/release.md`, `RELEASING.md`, `CONTRIBUTING.md`): release branches, files to regenerate, post-deploy checks.
 - A release script (`scripts/release.*`, `npm run release`, `release-please`, `changesets`, `semantic-release`) and a workflow (`.github/workflows/release*.yml`). If present, use it: first as a preview (`--dry-run` or equivalent), then for real.
-- The default branch (`gh repo view --json defaultBranchRef -q .defaultBranchRef.name`) and the integration branch (`devel`, `develop`) if the project uses two.
+- The default branch (`gh repo view --json defaultBranchRef -q .defaultBranchRef.name`) and `integration-branch`.
 
 If a workflow already releases on merge, your job is to check its outcome (`gh run list --workflow <file> --limit 1`), not to release a second time.
 
@@ -34,7 +35,7 @@ Only if `docs-with-change` is `yes`. Changes enter the released version only if 
 
 ## 3. Compute the version
 
-Commits from the last SemVer tag to `HEAD`: `git log "$(git describe --tags --abbrev=0)..HEAD" --format='%s%n%b'`. With no tag, the first release is the version already in the project files.
+Commits from the last SemVer tag to the branch being released (`origin/<integration-branch>`, or the default branch when it is `none`): `git log "$(git describe --tags --abbrev=0)..origin/<branch>" --format='%s%n%b'`. With no tag, the first release is the version already in the project files.
 
 | Commit | Example | Bump |
 | :--- | :--- | :--- |
@@ -46,8 +47,11 @@ The highest bump wins. On `0.x` a breaking change only raises the minor, unless 
 
 ## 4. Release (no project script)
 
+Set `new=vX.Y.Z` from section 3, and write the notes to `notes.md` (format below).
+
+**With `integration-branch: none`**, release from the default branch:
+
 ```bash
-new=vX.Y.Z
 npm version "${new#v}" --no-git-tag-version
 git commit -am "chore(release): $new"
 git tag -a "$new" -m "$new"
@@ -55,9 +59,33 @@ git push origin HEAD "$new"
 gh release create "$new" --title "$new" --notes-file notes.md --verify-tag
 ```
 
+**With an integration branch**, ship it through a release PR. `<int>` is `integration-branch`, `<default>` the default branch:
+
+1. `git fetch origin`. If `git log --oneline origin/<default>..origin/<int>` prints nothing, there is nothing to release: stop and say so.
+2. Release branch and version bump:
+   ```bash
+   git switch -c "release/$new" "origin/<int>"
+   npm version "${new#v}" --no-git-tag-version
+   git commit -am "chore(release): $new"
+   git push -u origin "release/$new"
+   ```
+3. Open the PR. With `issue-first: yes`, add a `Closes #N` line to the body for each open issue of the shipped PRs (section 5 finds them): GitHub closes them when the PR enters the default branch.
+   ```bash
+   gh pr create --base <default> --head "release/$new" --title "chore(release): $new" --body-file notes.md
+   ```
+4. Wait for green CI (`gh pr checks <n> --watch`), then merge with the `merge-method` flag. Asking for the release is the user's yes for this PR. Add `--delete-branch` only when `keep-release-branches` is `no`.
+5. Tag what landed and publish:
+   ```bash
+   git fetch origin
+   git tag -a "$new" "origin/<default>" -m "$new"
+   git push origin "$new"
+   gh release create "$new" --title "$new" --notes-file notes.md --verify-tag
+   ```
+6. Bring the release back into the integration branch, so the next release starts from the bumped version: `git push origin "origin/<default>:refs/heads/<int>"`. Git refuses it unless it is a fast-forward; if refused, open a PR from `<default>` to `<int>` and merge it with the `merge-method` flag. Never force-push.
+
 Use the language's own version command in place of `npm version` (it should also update the lockfile), and regenerate any file that depends on the version.
 
-- The release commit goes on the default branch only if the project allows it (pushes are often protected: use the PR or the escape hatch the project documents, never `--force`).
+- Without an integration branch, the release commit goes on the default branch only if the project allows it (pushes are often protected: use a PR or the escape hatch the project documents, never `--force`).
 - No `[skip ci]` in the message if a deploy starts from the push: the site would stay on the previous version.
 - Notes in `notes.md`, grouped by type: `### Features`, `### Bug Fixes`, `### Other changes`, a breaking change on top. Each entry cites its PR (`#N`).
 
@@ -65,7 +93,7 @@ Use the language's own version command in place of `npm version` (it should also
 
 Only if `issue-first` is `yes`. GitHub runs `Closes #N` only when a PR enters the default branch. If work PRs merge into an integration branch, their issues stay open after the release. Collect the issues of the PRs that shipped and close the ones still open.
 
-First plain `git log`, which prints PR numbers. `new` is the tag from section 4; with no previous tag, use only `"$new"` as the range:
+First plain `git log`, which prints PR numbers. `new` is the tag from section 4; with no previous tag, use only `"$new"` as the range. Before the tag exists (step 3 of the release PR), use `origin/<int>` in place of `$new`:
 
 ```bash
 new=vX.Y.Z
@@ -104,7 +132,7 @@ If the project has a cleanup script, use it (plan first, then run). Otherwise:
 
 1. `git ls-remote --tags origin "$new"` returns the tag.
 2. `gh release view "$new"` shows notes and changelog.
-3. The version files and the `chore(release): $new` commit are on the default branch.
+3. The version files and the `chore(release): $new` commit are on the default branch. With an integration branch, `git merge-base --is-ancestor origin/<default> origin/<int>` succeeds: the bump is back in `<int>`.
 4. If there is a deploy, the site or published package shows the new version (the project's release doc gives the command).
 5. If `issue-first` is `yes`, rerunning section 5 without `gh issue close` prints no open issues.
 6. Cleanup lists nothing more, apart from what you left on purpose (say so in the summary).

@@ -8,7 +8,7 @@ license: MIT
 
 Someone opening the repo should understand in under a minute what it is, whether it is for them and how to try it. A false sentence does more harm than a missing one: the code is the source, the old README and memory are only hints.
 
-Before changing anything, read the `## Repo conventions` section of the project's `CLAUDE.md` (or `AGENTS.md`). If the section or any entry this skill uses is missing, stop and tell the user to run `/busywork:setup`. Then follow it: with `issue-first: yes`, open an issue before a change and have the PR close it with `Closes #N`; use `worktree-dir` for worktrees; with `docs-with-change: yes`, keep README and docs in the same PR as the change that made them stale.
+Before changing anything, read the `## Repo conventions` section of the project's `CLAUDE.md` (or `AGENTS.md`). If the section or any entry this skill uses is missing, stop and tell the user to run `/busywork:setup`. Then follow it: with `issue-first: yes`, open an issue before a change and have the PR close it with `Closes #N`; start branches from `integration-branch` and open PRs against it (the default branch when it is `none`); use `worktree-dir` for worktrees; with `docs-with-change: yes`, keep README and docs in the same PR as the change that made them stale.
 
 ## 1. Choose what to do
 

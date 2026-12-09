@@ -28,4 +28,16 @@ This repo is public from the first commit. Before every commit, check the staged
 
 ## Workflow
 
-Every change starts as an issue, then a branch in `.claude/worktrees/<slug>`, then a PR with `Closes #N`. Merge with a merge commit (`gh pr merge --merge`) once CI is green. Docs that a change makes stale are updated in the same PR.
+Every change starts as an issue, then a branch from `devel` in `.claude/worktrees/<slug>`, then a PR into `devel` with `Closes #N`. Merge with a merge commit (`gh pr merge --merge`) once CI is green. Docs that a change makes stale are updated in the same PR.
+
+Releases go from `devel` to `main` through a release PR, with `/busywork:release`: GitHub closes the issues only when their `Closes #N` reaches `main`, so the release PR lists them again. `main` and `devel` are never deleted.
+
+## Repo conventions
+
+- merge-method: merge
+- integration-branch: devel
+- issue-first: yes
+- keep-release-branches: yes
+- worktree-dir: .claude/worktrees
+- docs-with-change: yes
+- code-comments: avoid
