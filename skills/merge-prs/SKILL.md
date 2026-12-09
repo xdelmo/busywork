@@ -40,7 +40,7 @@ gh pr list --state open --json number,title,headRefName,baseRefName,isDraft,isCr
 
 `mergeable` can be `UNKNOWN` right after a push to the base: reread after a few seconds before classifying.
 
-Checks: `gh pr checks <n>` (exit 0 all passed, 8 pending, 1 at least one failed). Exit 0 also happens with no checks at all ("no checks reported"): a PR without checks is not green, report it.
+Checks: `gh pr checks <n>` (exit 0 all passed, 8 pending, 1 at least one failed). Exit 0 also happens with no checks at all ("no checks reported") and with a cancelled check, which the list shows as `fail`: never gate a merge on the exit code alone. Read the state column (`gh pr checks <n> | cut -f2`) and merge only when every line is `pass` or `skipping`. A PR without checks is not green, report it. A job cancelled while queued (no runner) is rerun with `gh run rerun <id> --failed`, not ignored.
 
 A green result can hide a CI that never started: if `.github/workflows/` has workflows triggered on `pull_request` and the PR shows only external checks, count the runs of the head commit:
 
