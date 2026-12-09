@@ -8,7 +8,7 @@ license: MIT
 
 The template is a Material for MkDocs site: technical case study plus developer guide, automatic deploy. The starting files are in `assets/` (`*.example`) and are copied from there. They provide structure only: **colors, fonts, logo, language and tone come from the project**.
 
-Before changing anything, read the `## Repo conventions` section of the project's `CLAUDE.md` (or `AGENTS.md`). If it is missing, stop and tell the user to run `/busywork:setup`. Then follow it: with `docs-with-change: yes`, docs are updated in the same branch and PR as the code change (section 3 applies); with `issue-first: yes`, open an issue first and have the PR close it with `Closes #N`; use `worktree-dir` for worktrees; with `code-comments: avoid`, add no comments to config, CSS or workflow files.
+Before changing anything, read the `## Repo conventions` section of the project's `CLAUDE.md` (or `AGENTS.md`). If the section or any entry this skill uses is missing, stop and tell the user to run `/busywork:setup`. Then follow it: with `docs-with-change: yes`, docs are updated in the same branch and PR as the code change (section 3 applies); with `issue-first: yes`, open an issue first and have the PR close it with `Closes #N`; use `worktree-dir` for worktrees; with `code-comments: avoid`, add no comments to config, CSS or workflow files.
 
 ## 1. Find out why you are here
 

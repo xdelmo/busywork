@@ -8,7 +8,7 @@ license: MIT
 
 The template lives in `templates/` next to this file. Copy it into the project and adapt it.
 
-Before changing anything, read the `## Repo conventions` section of the project's `CLAUDE.md` (or `AGENTS.md`). If it is missing, stop and tell the user to run `/busywork:setup`; create no file. Then follow it:
+Before changing anything, read the `## Repo conventions` section of the project's `CLAUDE.md` (or `AGENTS.md`). If the section or any entry this skill uses is missing, stop and tell the user to run `/busywork:setup`; create no file. Then follow it:
 
 - `issue-first: yes`: open a GitHub issue first and have the PR close it with `Closes #N`.
 - `worktree-dir`: do the work in a worktree there.

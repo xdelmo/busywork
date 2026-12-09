@@ -36,9 +36,10 @@ The other busywork skills never guess how a repo works. They read a `## Repo con
    - `CLAUDE.md` at the repo root. If it is a symlink, edit the file it points to and leave the link alone.
    - If there is no `CLAUDE.md` but there is an `AGENTS.md`, use `AGENTS.md`, following its symlink the same way.
    - If neither exists, create `CLAUDE.md`.
+   - If both are regular files with different content, use `CLAUDE.md` and tell the user that `AGENTS.md` was left as is.
 2. **Read the current values.** If the file already has a `## Repo conventions` section, read its entries. They are the starting values; entries it lacks start from the defaults.
 3. **Ask.** Ask about every entry in one message: the table above with the current value of each, and the question "Which ones should change?". If the user already said what they want (for example "use the defaults" or "set merge-method to squash"), apply it without asking.
-4. **Write.** Replace the existing section in place, or append it at the end of the file. Keep exactly one `## Repo conventions` section, in the order of the table, and touch nothing else in the file.
+4. **Write.** The section runs from its heading to the next `## ` heading or the end of the file. Replace it in place, or append it at the end of the file. If there are several, write the result into the first and delete the others. Keep exactly one `## Repo conventions` section, in the order of the table, and touch nothing else in the file.
 5. **Worktree folder.** If `worktree-dir` is not ignored by git (`git check-ignore -q <dir>/x` fails), add it to `.gitignore`.
 6. **Report.** Show the section as written and the file it went to.
 
