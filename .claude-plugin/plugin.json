@@ -1,11 +1,31 @@
 {
   "name": "busywork",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "Let agents do the busywork of a repo: fast and quality CI, merging PRs, releases, README, docs, and a self-improvement loop. You do the work that matters.",
-  "author": { "name": "xdelmo", "url": "https://github.com/xdelmo" },
+  "author": {
+    "name": "xdelmo",
+    "url": "https://github.com/xdelmo"
+  },
   "homepage": "https://github.com/xdelmo/busywork",
   "repository": "https://github.com/xdelmo/busywork",
   "license": "MIT",
-  "keywords": ["github", "ci", "github-actions", "release", "automation", "docs", "skills"],
-  "skills": []
+  "keywords": [
+    "github",
+    "ci",
+    "github-actions",
+    "release",
+    "automation",
+    "docs",
+    "skills"
+  ],
+  "skills": [
+    "./skills/setup",
+    "./skills/improve",
+    "./skills/fast-ci",
+    "./skills/quality-ci",
+    "./skills/merge-prs",
+    "./skills/release",
+    "./skills/readme",
+    "./skills/docs"
+  ]
 }
