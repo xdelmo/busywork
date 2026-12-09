@@ -14,7 +14,7 @@ Read the `## Repo conventions` section of the project's `CLAUDE.md` (or `AGENTS.
 
 - Merge flag from `merge-method`: `merge` -> `gh pr merge <n> --merge`, `squash` -> `--squash`, `rebase` -> `--rebase`.
 - Bringing the base into a conflicted or behind branch: `git merge origin/<base>` for `merge` and `squash`, `git rebase origin/<base>` for `rebase` (then `git push --force-with-lease`, only for `rebase`). Otherwise never force-push.
-- `--delete-branch`: used for normal branches. For release branches (`release/*` and any branch the project calls a release branch, plus the default and long-lived branches) it is never used when `keep-release-branches` is `yes`, and allowed when it is `no`. If the repo has `delete_branch_on_merge` on, GitHub deletes the head branch itself and the flag is unneeded.
+- `--delete-branch`: used for normal branches. Never for the default branch and long-lived branches (`main`, `master`, `devel`, `develop`). For release branches (`release/*` and any branch the project calls a release branch) never when `keep-release-branches` is `yes`; when it is `no`, use it like for normal branches. If the repo has `delete_branch_on_merge` on, GitHub deletes the head branch itself and the flag is unneeded.
 - New worktrees go in `worktree-dir`.
 
 Other rules:
@@ -102,10 +102,10 @@ Finish (CI included) a PR you updated before merging another. If a PR falls behi
 Order: PRs that improve automation (CI, hooks, scripts, guards) first, then features and content; ties go to the oldest.
 
 ```bash
-timeout 60 gh pr merge <n> <merge flag> </dev/null
+gh pr merge <n> <merge flag> </dev/null
 ```
 
-Wrap every command that talks to the remote (`gh pr merge`, `git push`, `git pull`, `git fetch`) in `timeout 60 ... </dev/null`: git over HTTPS sometimes hangs silently. One irreversible action per Bash command (merge, tag, tag push, branch deletion separately).
+Run every command that talks to the remote (`gh pr merge`, `git push`, `git pull`, `git fetch`) with `</dev/null` and a 60-second limit from your shell tool's own timeout: git over HTTPS sometimes hangs silently, and the `timeout` command is missing on macOS and Git Bash. One irreversible action per Bash command (merge, tag, tag push, branch deletion separately).
 
 If the repo requires an up-to-date branch and the PR is `BEHIND`, do not use `gh pr update-branch` with a method that differs from `merge-method`: use section 6.
 

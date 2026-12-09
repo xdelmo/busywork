@@ -8,7 +8,7 @@ license: MIT
 
 Someone opening the repo should understand in under a minute what it is, whether it is for them and how to try it. A false sentence does more harm than a missing one: the code is the source, the old README and memory are only hints.
 
-Before changing anything, read the `## Repo conventions` section of the project's `CLAUDE.md` (or `AGENTS.md`). If it is missing, stop and tell the user to run `/busywork:setup`. Then follow it: with `issue-first: yes`, open an issue before a change and have the PR close it with `Closes #N`; use `worktree-dir` for worktrees; with `docs-with-change: yes`, keep README and docs in the same PR as the change that made them stale.
+Before changing anything, read the `## Repo conventions` section of the project's `CLAUDE.md` (or `AGENTS.md`). If the section or any entry this skill uses is missing, stop and tell the user to run `/busywork:setup`. Then follow it: with `issue-first: yes`, open an issue before a change and have the PR close it with `Closes #N`; use `worktree-dir` for worktrees; with `docs-with-change: yes`, keep README and docs in the same PR as the change that made them stale.
 
 ## 1. Choose what to do
 
@@ -43,7 +43,8 @@ Write down for yourself five lines: audience, value in one sentence, best proof,
 Run the script from this skill's folder with `python3`, falling back to `python`:
 
 ```sh
-python3 scripts/readme_check.py <repo-root>
+PY=$(command -v python3 || command -v python)
+"$PY" scripts/readme_check.py <repo-root>
 ```
 
 It finds broken local images and links, missing alt text, heavy images, personal paths and placeholders. Then check by hand:

@@ -10,10 +10,11 @@ A release keeps four places aligned: the version in the project files (`package.
 
 ## Conventions
 
-Read the `## Repo conventions` section of the project's `CLAUDE.md` (or `AGENTS.md`). Needed: `issue-first`, `keep-release-branches`, `docs-with-change`. If one is missing, stop before changing anything and tell the user to run `/busywork:setup`.
+Read the `## Repo conventions` section of the project's `CLAUDE.md` (or `AGENTS.md`). Needed: `merge-method`, `issue-first`, `keep-release-branches`, `docs-with-change`. If one is missing, stop before changing anything and tell the user to run `/busywork:setup`.
 
 - `issue-first: yes`: run section 5 (close leftover issues) and cite issues with `Closes #N` in any PR you open. `no`: skip section 5 and do not mention issue numbers you did not find in the PRs.
-- `keep-release-branches: yes`: release branches are never deleted, locally or on the remote. `no`: a release branch whose PR is merged may be deleted in section 6.
+- `keep-release-branches: yes`: release branches are never deleted, locally or on the remote. `no`: a release branch whose PR is merged is deleted in section 6.
+- `merge-method` decides how section 5 finds the shipped PRs.
 - `docs-with-change: yes`: section 2 applies and suggests `/busywork:readme` and `/busywork:docs`. `no`: skip section 2.
 
 ## 1. Read the project first
@@ -64,11 +65,15 @@ Use the language's own version command in place of `npm version` (it should also
 
 Only if `issue-first` is `yes`. GitHub runs `Closes #N` only when a PR enters the default branch. If work PRs merge into an integration branch, their issues stay open after the release. Collect the issues of the PRs that shipped and close the ones still open.
 
-First plain `git log`, which prints PR numbers (with no previous tag, use only `$new` as the range):
+First plain `git log`, which prints PR numbers. `new` is the tag from section 4; with no previous tag, use only `"$new"` as the range:
 
 ```bash
-git log --merges --format=%s v0.1.0..v0.2.0 | grep -oE 'pull request #[0-9]+' | grep -oE '[0-9]+'
+new=vX.Y.Z
+prev=$(git describe --tags --abbrev=0 "$new^")
+git log --format=%s "$prev..$new" | grep -oE 'pull request #[0-9]+|\(#[0-9]+\)' | grep -oE '[0-9]+'
 ```
+
+`merge` produces `Merge pull request #N` subjects; `squash` and `rebase` usually leave `(#N)` at the end of the subject. If the list is empty, take the PRs from `gh pr list --state merged --base <default branch> --search "merged:>=<date of $prev>" --json number -q '.[].number'`.
 
 Then the `gh` loop over the printed numbers, with no git inside:
 
@@ -93,7 +98,7 @@ If the project has a cleanup script, use it (plan first, then run). Otherwise:
 - A branch goes only if a **merged** PR has exactly its tip as head (`gh pr list --state merged --head <branch> --json headRefOid`): a commit added after the merge keeps it alive.
 - A worktree goes only if it is clean (no untracked files either), not `locked`, not the main checkout, and no session works in it. `git worktree remove <path>` without `--force` already refuses one with changes.
 - Show the plan to the user before deleting. No `--force`, no `git worktree remove --force`.
-- The default branch and integration branches (`main`, `master`, `devel`, `develop`) are never deleted. Release branches (`release/*`, and `archive/*`) are never deleted when `keep-release-branches` is `yes`, locally or on the remote; when it is `no`, a merged release branch can be deleted with the rest of the plan.
+- The default branch and integration branches (`main`, `master`, `devel`, `develop`) are never deleted. Release branches (`release/*`, and `archive/*`) are never deleted when `keep-release-branches` is `yes`, locally or on the remote; when it is `no`, a merged release branch is deleted with the rest of the plan.
 
 ## 7. Final checks
 
