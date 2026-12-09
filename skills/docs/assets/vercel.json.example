@@ -1,0 +1,5 @@
+{
+  "buildCommand": "uv pip install mkdocs-material --system && mkdocs build",
+  "outputDirectory": "site",
+  "framework": null
+}
