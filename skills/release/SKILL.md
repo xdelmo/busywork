@@ -1,0 +1,105 @@
+---
+name: release
+description: Publishes a release after merging to the default branch: SemVer from Conventional Commits, version files, annotated tag, GitHub Release notes. Also closes leftover issues and cleans merged branches and worktrees. Use when a release PR lands or the user says "cut a release", "release this", "tag it", "publish a version", "create a GitHub release", "bump the version", "what version would this be?".
+license: MIT
+---
+
+# release
+
+A release keeps four places aligned: the version in the project files (`package.json`, `pyproject.toml`, `Cargo.toml`...), the `vX.Y.Z` tag, the GitHub Release, and what the site or published package shows. If one lags, readers see a number the code does not have.
+
+## Conventions
+
+Read the `## Repo conventions` section of the project's `CLAUDE.md` (or `AGENTS.md`). Needed: `issue-first`, `keep-release-branches`, `docs-with-change`. If one is missing, stop before changing anything and tell the user to run `/busywork:setup`.
+
+- `issue-first: yes`: run section 5 (close leftover issues) and cite issues with `Closes #N` in any PR you open. `no`: skip section 5 and do not mention issue numbers you did not find in the PRs.
+- `keep-release-branches: yes`: release branches are never deleted, locally or on the remote. `no`: a release branch whose PR is merged may be deleted in section 6.
+- `docs-with-change: yes`: section 2 applies and suggests `/busywork:readme` and `/busywork:docs`. `no`: skip section 2.
+
+## 1. Read the project first
+
+Project rules win over this skill. Look, in order, for:
+- `CLAUDE.md` and a release doc (`docs/release.md`, `RELEASING.md`, `CONTRIBUTING.md`): release branches, files to regenerate, post-deploy checks.
+- A release script (`scripts/release.*`, `npm run release`, `release-please`, `changesets`, `semantic-release`) and a workflow (`.github/workflows/release*.yml`). If present, use it: first as a preview (`--dry-run` or equivalent), then for real.
+- The default branch (`gh repo view --json defaultBranchRef -q .defaultBranchRef.name`) and the integration branch (`devel`, `develop`) if the project uses two.
+
+If a workflow already releases on merge, your job is to check its outcome (`gh run list --workflow <file> --limit 1`), not to release a second time.
+
+## 2. Before merging: align what describes the repo
+
+Only if `docs-with-change` is `yes`. Changes enter the released version only if they are on the branch when you tag it. Compare the draft notes against:
+1. **GitHub**: `gh repo view --json description,homepageUrl,repositoryTopics`. If they no longer describe the project, fix with `gh repo edit --description ... --homepage ... --add-topic ... --remove-topic ...`.
+2. **README and docs**: remove what the release removed, add what it introduced. Suggest `/busywork:readme` for the README and `/busywork:docs` for the docs site. File changes follow the project's normal flow (branch, PR), never a direct commit to the default branch.
+
+## 3. Compute the version
+
+Commits from the last SemVer tag to `HEAD`: `git log "$(git describe --tags --abbrev=0)..HEAD" --format='%s%n%b'`. With no tag, the first release is the version already in the project files.
+
+| Commit | Example | Bump |
+| :--- | :--- | :--- |
+| Breaking change | `feat!: ...` or footer `BREAKING CHANGE:` | major |
+| Feature | `feat: ...`, `feat(scope): ...` | minor |
+| Everything else | `fix:`, `perf:`, `refactor:`, `docs:`, `chore:` ... | patch |
+
+The highest bump wins. On `0.x` a breaking change only raises the minor, unless the project says otherwise. If the user asks for a specific bump, use it. If they only ask for a preview ("what version would this be?"), stop here and show version and notes.
+
+## 4. Release (no project script)
+
+```bash
+new=vX.Y.Z
+npm version "${new#v}" --no-git-tag-version
+git commit -am "chore(release): $new"
+git tag -a "$new" -m "$new"
+git push origin HEAD "$new"
+gh release create "$new" --title "$new" --notes-file notes.md --verify-tag
+```
+
+Use the language's own version command in place of `npm version` (it should also update the lockfile), and regenerate any file that depends on the version.
+
+- The release commit goes on the default branch only if the project allows it (pushes are often protected: use the PR or the escape hatch the project documents, never `--force`).
+- No `[skip ci]` in the message if a deploy starts from the push: the site would stay on the previous version.
+- Notes in `notes.md`, grouped by type: `### Features`, `### Bug Fixes`, `### Other changes`, a breaking change on top. Each entry cites its PR (`#N`).
+
+## 5. Close leftover issues
+
+Only if `issue-first` is `yes`. GitHub runs `Closes #N` only when a PR enters the default branch. If work PRs merge into an integration branch, their issues stay open after the release. Collect the issues of the PRs that shipped and close the ones still open.
+
+First plain `git log`, which prints PR numbers (with no previous tag, use only `$new` as the range):
+
+```bash
+git log --merges --format=%s v0.1.0..v0.2.0 | grep -oE 'pull request #[0-9]+' | grep -oE '[0-9]+'
+```
+
+Then the `gh` loop over the printed numbers, with no git inside:
+
+```bash
+printf '%s\n' 12 14 16 |
+  while read pr; do
+    gh pr view "$pr" --json closingIssuesReferences,headRefName \
+      -q '(.closingIssuesReferences[].number), (.headRefName | capture("/(?<n>[0-9]+)-").n // empty)'
+  done | sort -un |
+  while read n; do
+    [ "$(gh issue view "$n" --json state -q .state)" = OPEN ] || continue
+    gh issue close "$n" --reason completed --comment "Released in $new."
+  done
+```
+
+Review the list before closing: a branch `<prefix>/<n>-...` that only solved part of an issue would close it too early; leave that one open with a comment.
+
+## 6. Clean up branches and worktrees
+
+If the project has a cleanup script, use it (plan first, then run). Otherwise:
+- `git fetch --prune` and `git worktree prune`.
+- A branch goes only if a **merged** PR has exactly its tip as head (`gh pr list --state merged --head <branch> --json headRefOid`): a commit added after the merge keeps it alive.
+- A worktree goes only if it is clean (no untracked files either), not `locked`, not the main checkout, and no session works in it. `git worktree remove <path>` without `--force` already refuses one with changes.
+- Show the plan to the user before deleting. No `--force`, no `git worktree remove --force`.
+- The default branch and integration branches (`main`, `master`, `devel`, `develop`) are never deleted. Release branches (`release/*`, and `archive/*`) are never deleted when `keep-release-branches` is `yes`, locally or on the remote; when it is `no`, a merged release branch can be deleted with the rest of the plan.
+
+## 7. Final checks
+
+1. `git ls-remote --tags origin "$new"` returns the tag.
+2. `gh release view "$new"` shows notes and changelog.
+3. The version files and the `chore(release): $new` commit are on the default branch.
+4. If there is a deploy, the site or published package shows the new version (the project's release doc gives the command).
+5. If `issue-first` is `yes`, rerunning section 5 without `gh issue close` prints no open issues.
+6. Cleanup lists nothing more, apart from what you left on purpose (say so in the summary).
