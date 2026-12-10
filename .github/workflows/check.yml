@@ -31,7 +31,7 @@ jobs:
       - name: Check skills
         run: |
           PY=$(command -v python3 || command -v python)
-          "$PY" -m unittest scripts/test_check_skills.py
+          "$PY" -m unittest scripts/test_check_skills.py scripts/test_skill_novelty.py
           "$PY" scripts/check_skills.py
           "$PY" skills/readme/scripts/readme_check.py --help
           "$PY" skills/readme/scripts/readme_check.py --self-test
