@@ -7,6 +7,7 @@ Agent skills for the busywork of a repo, shipped as the Claude Code plugin `busy
 - `skills/<name>/SKILL.md`: one folder per skill. Every published skill is listed in the `skills` array of `.claude-plugin/plugin.json`; a folder not listed there is not shipped.
 - `.claude-plugin/marketplace.json` and `.claude-plugin/plugin.json`: the plugin `name` is `busywork` in both.
 - `scripts/check_skills.py`: checks frontmatter, manifest and personal data. Run it before every commit.
+- `scripts/skill_novelty.py` and `evals/novelty/<skill>.json`: measure what a skill teaches the model (see Measuring a skill). The questions live outside `skills/` so the plugin does not ship them.
 
 ## Skill rules
 
@@ -16,6 +17,12 @@ Agent skills for the busywork of a repo, shipped as the Claude Code plugin `busy
 - Skills refer to each other as `/busywork:<name>`.
 - No required dependency on skills or plugins outside this repo. Built-in Claude Code features such as `/loop` and the `gh` CLI are fine; anything else is an optional suggestion.
 - Project conventions are read from the `## Repo conventions` section written by `/busywork:setup`. A skill that needs a missing entry stops and suggests `/busywork:setup` instead of guessing.
+
+## Measuring a skill
+
+`python3 scripts/skill_novelty.py all <skill>` writes 25-30 questions about situations the skill covers to `evals/novelty/<skill>.json`, has `claude -p` answer them without and with the `SKILL.md`, and has `claude --model sonnet` grade both. Each question ends up as `known` (right without the skill), `teaches` (right only with it), `hurts` (right only without it: fix that line first) or `missed` (wrong both ways). Results go to `.skill-novelty/<skill>/`, which git ignores. After editing the skill, `--fresh` reruns the `with` arm and the judge and lists the questions that stopped being taught.
+
+The questions measure what the model knows when asked, not whether it applies a procedure unprompted. So a `known` line is a candidate, not a verdict: cut only explanations that change no behavior, and keep every step, command, value and trap. A `lost after the edit` question means the cut went too far, unless the judge is plainly inconsistent on an unchanged line.
 
 ## Code rules
 
