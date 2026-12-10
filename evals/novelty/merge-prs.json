@@ -1,0 +1,261 @@
+[
+  {
+    "id": "q1",
+    "lines": "13",
+    "question": "You are about to merge open PRs in a repo, but the project's CLAUDE.md has no entry saying which merge method to use. What do you do?",
+    "answer": "Stop before changing anything and tell the user to run /busywork:setup.",
+    "kind": "concept"
+  },
+  {
+    "id": "q2",
+    "lines": "15",
+    "question": "The repo convention says the merge method is 'squash'. Which gh command merges PR #42?",
+    "answer": "gh pr merge 42 --squash",
+    "kind": "detail"
+  },
+  {
+    "id": "q3",
+    "lines": "16",
+    "question": "A PR branch is behind its base and the repo merges with 'squash'. How do you bring the base into the branch, and may you force-push afterwards?",
+    "answer": "git merge origin/<base>; no force-push (force-with-lease only after a rebase when the method is rebase).",
+    "kind": "detail"
+  },
+  {
+    "id": "q4",
+    "lines": "16",
+    "question": "The repo's merge method is 'rebase' and a PR branch has conflicts with main. How do you update the branch and push it?",
+    "answer": "git rebase origin/<base>, then git push --force-with-lease.",
+    "kind": "detail"
+  },
+  {
+    "id": "q5",
+    "lines": "17",
+    "question": "You are merging a PR whose head branch is 'develop' into main. Should you pass --delete-branch?",
+    "answer": "No, never delete default or long-lived branches (main, master, devel, develop).",
+    "kind": "concept"
+  },
+  {
+    "id": "q6",
+    "lines": "17",
+    "question": "You are merging a PR from release/2.3 and the project convention keep-release-branches is 'yes'. Do you delete the head branch?",
+    "answer": "No; with keep-release-branches yes, never use --delete-branch on release branches.",
+    "kind": "concept"
+  },
+  {
+    "id": "q7",
+    "lines": "22",
+    "question": "There's an open, fully green PR from the integration branch into main. The user said 'merge the green PRs'. Do you merge it?",
+    "answer": "No; release PRs are analyzed and reported, merged only after an explicit yes from the user in this session.",
+    "kind": "concept"
+  },
+  {
+    "id": "q8",
+    "lines": "23",
+    "question": "A PR has one failing check that you suspect is flaky and you have admin rights. Can you use --admin or keep re-running CI until it passes?",
+    "answer": "No; never --admin, never merge with failing checks, never re-run CI until it passes by luck.",
+    "kind": "concept"
+  },
+  {
+    "id": "q9",
+    "lines": "28-30",
+    "question": "You are working through a PR queue and a full round produces no merge, push or state change. What should you do?",
+    "answer": "End the loop and write the final summary.",
+    "kind": "concept"
+  },
+  {
+    "id": "q10",
+    "lines": "30",
+    "question": "Two PRs are still pending on CI you are watching. Can you stop and write the summary now?",
+    "answer": "No; never end with PRs still green or pending on a CI you are watching.",
+    "kind": "concept"
+  },
+  {
+    "id": "q11",
+    "lines": "41",
+    "question": "Right after a push to main, gh pr list shows mergeable: UNKNOWN for several PRs. How do you classify them?",
+    "answer": "Don't classify yet; reread after a few seconds.",
+    "kind": "concept"
+  },
+  {
+    "id": "q12",
+    "lines": "43",
+    "question": "gh pr checks on a PR exits with code 8. What does that mean?",
+    "answer": "Checks are pending (0 = all passed, 1 = at least one failed).",
+    "kind": "detail"
+  },
+  {
+    "id": "q13",
+    "lines": "43",
+    "question": "gh pr checks exits 0 for a PR. Is that enough to merge it?",
+    "answer": "No; exit 0 also occurs with no checks or a cancelled check. Read the state column and merge only if every line is pass or skipping.",
+    "kind": "concept"
+  },
+  {
+    "id": "q14",
+    "lines": "43",
+    "question": "A PR reports 'no checks reported'. Is it green?",
+    "answer": "No; a PR without checks is not green, report it.",
+    "kind": "concept"
+  },
+  {
+    "id": "q15",
+    "lines": "43",
+    "question": "A CI job was cancelled while queued because no runner picked it up. What do you do?",
+    "answer": "Rerun it with gh run rerun <id> --failed; don't ignore it.",
+    "kind": "detail"
+  },
+  {
+    "id": "q16",
+    "lines": "45-52",
+    "question": "The repo has workflows triggered on pull_request, but a PR shows only external checks, all passing. How do you verify CI actually ran, and what if it didn't?",
+    "answer": "Count Actions runs for the head SHA via gh api repos/{owner}/{repo}/actions/runs?head_sha=<sha>; zero means not green, report it (a new non-empty commit unblocks it).",
+    "kind": "detail"
+  },
+  {
+    "id": "q17",
+    "lines": "58",
+    "question": "A PR has passing CI but carries the label 'hold' (or '[WIP]' in the title). What do you do?",
+    "answer": "Skip it and report it.",
+    "kind": "concept"
+  },
+  {
+    "id": "q18",
+    "lines": "59",
+    "question": "A green PR has reviewDecision CHANGES_REQUESTED. What do you do?",
+    "answer": "Don't merge; report who requested changes.",
+    "kind": "concept"
+  },
+  {
+    "id": "q19",
+    "lines": "62",
+    "question": "A PR shows mergeStateStatus BLOCKED, but gh pr checks exits 8. How do you treat it?",
+    "answer": "As pending: wait for CI, since often only the running check blocks it.",
+    "kind": "concept"
+  },
+  {
+    "id": "q20",
+    "lines": "66",
+    "question": "A PR is BLOCKED with all checks green. What do you do?",
+    "answer": "It's a review requirement or protection rule: report it, don't bypass.",
+    "kind": "concept"
+  },
+  {
+    "id": "q21",
+    "lines": "69",
+    "question": "You have six open PRs to process. What do you show before acting, and do you wait for approval?",
+    "answer": "Show a table with each PR's state and planned action, then proceed without waiting (except for releases).",
+    "kind": "concept"
+  },
+  {
+    "id": "q22",
+    "lines": "75-82",
+    "question": "You want to use gh pr merge --auto on pending PRs. What must you verify first, and why?",
+    "answer": "That allow_auto_merge is true and the base has required status checks (count > 0); without required checks --auto merges immediately even with red or running CI.",
+    "kind": "concept"
+  },
+  {
+    "id": "q23",
+    "lines": "94",
+    "question": "Auto-merge is not available and you need to wait for a PR's CI. How do you wait?",
+    "answer": "Run gh pr checks <n> --watch --fail-fast in the background and wait for the notification; never poll by hand.",
+    "kind": "detail"
+  },
+  {
+    "id": "q24",
+    "lines": "98",
+    "question": "You just merged one of several green PRs. Can you immediately merge the next green one?",
+    "answer": "No; reclassify the others first, since the base moved and they may be BEHIND or conflicted.",
+    "kind": "concept"
+  },
+  {
+    "id": "q25",
+    "lines": "100",
+    "question": "A PR has fallen behind for the third time because other PRs keep merging first. What do you do?",
+    "answer": "Put it at the head of the next round and merge nothing else until it lands.",
+    "kind": "concept"
+  },
+  {
+    "id": "q26",
+    "lines": "102",
+    "question": "Two PRs are green: one adds a feature, one improves a CI script. Which do you merge first?",
+    "answer": "The automation one (CI, hooks, scripts, guards) first; ties go to the oldest.",
+    "kind": "concept"
+  },
+  {
+    "id": "q27",
+    "lines": "108",
+    "question": "How should remote-touching commands like git push or gh pr merge be run, given git over HTTPS can hang silently?",
+    "answer": "With </dev/null and a 60-second limit from the shell tool's own timeout (not the timeout command); one irreversible action per Bash command.",
+    "kind": "detail"
+  },
+  {
+    "id": "q28",
+    "lines": "110",
+    "question": "The repo requires up-to-date branches, the merge method is rebase, and a PR is BEHIND. Can you use gh pr update-branch with its default merge?",
+    "answer": "No; don't use update-branch with a method differing from merge-method. Update the branch manually in a worktree.",
+    "kind": "concept"
+  },
+  {
+    "id": "q29",
+    "lines": "121",
+    "question": "A PR's CI failed with 'The job was not acquired by Runner'. What do you do?",
+    "answer": "Rerun with gh run rerun <id> --failed, once.",
+    "kind": "detail"
+  },
+  {
+    "id": "q30",
+    "lines": "122",
+    "question": "You fixed a failing test within a PR's scope, pushed, and the same test fails again. What next?",
+    "answer": "Stop on that PR and report file, test and message.",
+    "kind": "concept"
+  },
+  {
+    "id": "q31",
+    "lines": "127-135",
+    "question": "You need to resolve a conflict on a PR branch that isn't checked out anywhere. Where and how do you work on it?",
+    "answer": "In a new detached worktree under worktree-dir (git worktree add --detach <dir>/pr-<n> origin/<base>), then gh pr checkout <n>; never in the user's checkout.",
+    "kind": "detail"
+  },
+  {
+    "id": "q32",
+    "lines": "134",
+    "question": "The PR branch is already checked out in a worktree that has uncommitted changes. What do you do?",
+    "answer": "Leave it alone and report the PR.",
+    "kind": "concept"
+  },
+  {
+    "id": "q33",
+    "lines": "146",
+    "question": "A conflicted PR comes from a fork and maintainerCanModify is false. What do you do?",
+    "answer": "Don't push; report that the author is needed.",
+    "kind": "concept"
+  },
+  {
+    "id": "q34",
+    "lines": "153",
+    "question": "During a merge, package-lock.json has conflicts. How do you resolve them?",
+    "answer": "Don't merge by hand: take the base version and regenerate it.",
+    "kind": "concept"
+  },
+  {
+    "id": "q35",
+    "lines": "152",
+    "question": "Both sides of a conflict changed the same function in truly contradictory ways. What do you do?",
+    "answer": "Stop and ask the user, showing both versions side by side.",
+    "kind": "concept"
+  },
+  {
+    "id": "q36",
+    "lines": "161-164",
+    "question": "After resolving conflicts, what do you check and run before pushing?",
+    "answer": "git grep for leftover conflict markers (must print nothing), run tests touching the conflicted files plus the linter, commit with default message plus one line per file explaining the resolution, push normally.",
+    "kind": "detail"
+  },
+  {
+    "id": "q37",
+    "lines": "166",
+    "question": "You're done processing PRs; some worktrees you created were for PRs left red. What do you do with them?",
+    "answer": "Remove every worktree you created, unless one holds unpushed work, in which case keep it and name its path in the summary.",
+    "kind": "concept"
+  }
+]
