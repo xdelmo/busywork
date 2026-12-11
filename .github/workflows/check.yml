@@ -14,16 +14,80 @@ permissions:
   contents: read
 
 jobs:
+  changes:
+    name: Detect Changes
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      code: ${{ steps.classify.outputs.code }}
+      oses: ${{ steps.classify.outputs.oses }}
+      macos: ${{ steps.classify.outputs.macos }}
+    steps:
+      - id: classify
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          EVENT: ${{ github.event_name }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.sha }}
+        run: |
+          full='["ubuntu-latest","windows-latest"]'
+          files=""
+          ok=1
+          case "$EVENT" in
+            pull_request)
+              files=$(gh api --paginate "repos/$GH_REPO/pulls/$PR_NUMBER/files" --jq '.[] | .filename, (.previous_filename // empty)') || ok=0
+              ;;
+            push)
+              if [ -n "$BEFORE" ] && [ "$BEFORE" != "0000000000000000000000000000000000000000" ]; then
+                files=$(gh api "repos/$GH_REPO/compare/$BEFORE...$AFTER" --jq 'if (.files | length) >= 300 then error("too many") else .files[] | .filename, (.previous_filename // empty) end') || ok=0
+              else
+                ok=0
+              fi
+              ;;
+            *)
+              ok=0
+              ;;
+          esac
+          code=false
+          if [ "$ok" = 0 ] || [ -z "$files" ]; then
+            code=true
+          else
+            while IFS= read -r f; do
+              case "$f" in
+                README.md|CHANGELOG.md|SCOPE.md|CLAUDE.md|AGENTS.md|LICENSE|assets/*|docs/*|.github/ISSUE_TEMPLATE/*) ;;
+                *) code=true ;;
+              esac
+            done <<< "$files"
+          fi
+          if [ "$EVENT" = push ] && [ "$ok" = 1 ]; then
+            oses='["ubuntu-latest"]'
+            macos=false
+          else
+            oses=$full
+            macos=$code
+          fi
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          echo "oses=$oses" >> "$GITHUB_OUTPUT"
+          echo "macos=$macos" >> "$GITHUB_OUTPUT"
+          echo "event=$EVENT code=$code oses=$oses macos=$macos"
+          printf '%s\n' "$files"
+
   skills:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
+        os: ${{ fromJSON(needs.changes.outputs.oses) }}
     runs-on: ${{ matrix.os }}
     defaults:
       run:
         shell: bash
-    steps:
+    steps: &skills-steps
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
@@ -32,12 +96,24 @@ jobs:
         run: |
           PY=$(command -v python3 || command -v python)
           "$PY" -m pip install --quiet pyyaml
-          "$PY" -m unittest scripts/test_check_skills.py scripts/test_skill_novelty.py
+          "$PY" -m unittest scripts/test_check_skills.py scripts/test_skill_novelty.py scripts/test_flow_metrics.py
           "$PY" scripts/check_skills.py
           "$PY" skills/readme/scripts/readme_check.py --help
           "$PY" skills/readme/scripts/readme_check.py --self-test
 
+  skills-macos:
+    name: skills (macos-latest)
+    needs: changes
+    if: needs.changes.outputs.macos == 'true'
+    runs-on: macos-latest
+    defaults:
+      run:
+        shell: bash
+    steps: *skills-steps
+
   validate:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -48,3 +124,17 @@ jobs:
         run: |
           npm install -g @anthropic-ai/claude-code
           claude plugin validate .
+
+  ci-ok:
+    name: ci-ok
+    if: always()
+    needs: [changes, skills, validate]
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          FAILED: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}
+        run: |
+          if [ "$FAILED" = true ]; then
+            echo "a required job failed or was cancelled"
+            exit 1
+          fi

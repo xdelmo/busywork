@@ -1,5 +1,7 @@
 # busywork
 
+![A developer works on one piece that matters while small robots run CI, merge branches, tag a release and update the docs around them](assets/readme-hero.webp)
+
 Let agents do the busywork. You do the work that matters.
 
 Every repo carries the same chores: a slow CI, PRs waiting to be merged, a release to tag, a README that drifted from the code, docs one change behind. busywork is a Claude Code plugin with eight skills that do those chores the way your repo wants them done, and stop to ask when they cannot know.
@@ -57,6 +59,32 @@ The skills never guess how your repo works. Run `/busywork:setup` once per repo:
 | `/busywork:docs` | Creates a MkDocs Material site styled like the project and keeps it current with every change. |
 
 The skills need the `gh` CLI, authenticated, for anything that touches GitHub.
+
+## Results
+
+Measured on [Portfolio-minimal](https://github.com/xdelmo/Portfolio-minimal), the repo these skills were written for. The split is 2026-12-07, when its CI got the `/busywork:fast-ci` changes (concurrency cancellation, docs-only and post-merge filtering, cache keys) in [PR #725](https://github.com/xdelmo/Portfolio-minimal/pull/725). Only four days had passed, so both windows are four days long.
+
+```
+python3 scripts/flow_metrics.py --repo xdelmo/Portfolio-minimal --split 2026-12-07 --workflow CI
+```
+
+| Metric | Before | After | Change | n before | n after |
+|---|---|---|---|---|---|
+| CI run on a PR, minutes (median of green runs) | 9.2 | 6.4 | -30% | 17 | 48 |
+| PR opened to merged, hours (median) | 0.3 | 0.1 | -57% | 16 | 49 |
+| PRs whose first CI run failed, % | 12.5 | 6.1 | -6.4 pp | 16 | 49 |
+| PRs merged per week | 28.0 | 85.8 | +206% | 16 | 49 |
+| Releases | 2.0 | 3.0 | +50% | 2 | 3 |
+
+Read it with its limits: one maintainer, one repo, four days per side (Thursday to Sunday before, Monday to Thursday after), and the other skills were already in use before the split, so this measures the CI change, not the whole plugin. Other work landed in the same days. The numbers will be measured again with 30-day windows.
+
+To measure your own repo, pick the day you adopted a skill:
+
+```
+python3 scripts/flow_metrics.py --repo OWNER/NAME --split YYYY-MM-DD [--days 30] [--workflow NAME]
+```
+
+It needs Python 3 and an authenticated `gh`, and prints a Markdown table ready to paste.
 
 ## Scope
 
