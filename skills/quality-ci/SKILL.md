@@ -1,6 +1,7 @@
 ---
 name: quality-ci
-description: Adds a quality CI to a frontend repo: lint, typecheck, tests, build, e2e with axe, Lighthouse, npm audit, Dependabot and CodeQL. Also adds a ci-ok gate job, Claude review on PRs and auto-merge for docs-only PRs. Use when the user says "add CI", "quality CI", "add checks to the frontend", "protect main", "automatic PR review", "dependabot", "codeql", or when a frontend with a GitHub remote has no code CI.
+description: >-
+  Adds a quality CI to a frontend repo: lint, typecheck, tests, build, e2e with axe, Lighthouse, npm audit, Dependabot and CodeQL. Also adds a ci-ok gate job, Claude review on PRs and auto-merge for docs-only PRs. Use when the user says "add CI", "quality CI", "add checks to the frontend", "protect main", "automatic PR review", "dependabot", "codeql", or when a frontend with a GitHub remote has no code CI.
 license: MIT
 ---
 

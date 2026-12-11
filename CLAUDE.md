@@ -6,7 +6,7 @@ Agent skills for the busywork of a repo, shipped as the Claude Code plugin `busy
 
 - `skills/<name>/SKILL.md`: one folder per skill. Every published skill is listed in the `skills` array of `.claude-plugin/plugin.json`; a folder not listed there is not shipped.
 - `.claude-plugin/marketplace.json` and `.claude-plugin/plugin.json`: the plugin `name` is `busywork` in both.
-- `scripts/check_skills.py`: checks frontmatter, manifest and personal data. Run it before every commit.
+- `scripts/check_skills.py`: checks frontmatter, manifest and personal data. Run it before every commit, with PyYAML installed (`pip install pyyaml`): without it the YAML check is skipped, and CI runs it anyway.
 - `scripts/skill_novelty.py` and `evals/novelty/<skill>.json`: measure what a skill teaches the model (see Measuring a skill). The questions live outside `skills/` so the plugin does not ship them.
 
 ## Skill rules
@@ -14,6 +14,7 @@ Agent skills for the busywork of a repo, shipped as the Claude Code plugin `busy
 - `name` equals the folder name, matches `^[a-z0-9]+(-[a-z0-9]+)*$`, at most 64 characters.
 - `description`: 1 to 1024 characters, English, third person, main use case in the first sentence, no `<` or `>`.
 - `license: MIT` in every frontmatter.
+- The frontmatter must parse as YAML: if it does not, Claude Code drops every field without a warning. A `description` that contains `: ` goes in a `>-` block.
 - Skills refer to each other as `/busywork:<name>`.
 - No required dependency on skills or plugins outside this repo. Built-in Claude Code features such as `/loop` and the `gh` CLI are fine; anything else is an optional suggestion.
 - Project conventions are read from the `## Repo conventions` section written by `/busywork:setup`. A skill that needs a missing entry stops and suggests `/busywork:setup` instead of guessing.
