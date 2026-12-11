@@ -37,7 +37,7 @@ This repo is public from the first commit. Before every commit, check the staged
 
 ## Workflow
 
-Every change starts as an issue, then a branch from `devel` in `.claude/worktrees/<slug>`, then a PR into `devel` with `Closes #N`. Merge with a merge commit (`gh pr merge --merge`) once CI is green. Docs that a change makes stale are updated in the same PR.
+Every change starts as an issue, then a branch from `devel` in `.claude/worktrees/<slug>`, then a PR into `devel` with `Closes #N`. Merge with a merge commit (`gh pr merge --merge`) once CI is green: the ruleset "CI required" on `devel` and `main` blocks direct pushes and any merge before `validate` and the three `skills` jobs pass, with no bypass (issue #28). A job renamed in `check.yml` must be renamed in the ruleset too, or every PR waits forever. Step 6 of `/busywork:release` therefore goes through its PR fallback. Docs that a change makes stale are updated in the same PR.
 
 Releases go from `devel` to `main` through a release PR, with `/busywork:release`: GitHub closes the issues only when their `Closes #N` reaches `main`, so the release PR lists them again. `main` and `devel` are never deleted.
 
