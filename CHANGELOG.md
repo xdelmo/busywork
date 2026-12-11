@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.0
+
+- Fixed: `fast-ci`, `improve`, `quality-ci` and `release` had a `description` that was not valid YAML, so Claude Code dropped every frontmatter field. `scripts/check_skills.py` now rejects such frontmatter.
+- Added: `scripts/skill_novelty.py` measures what each skill teaches the model beyond what it already knows.
+- The README links the blog post about busywork.
+
 ## 1.0.0
 
 First release, with eight skills:
