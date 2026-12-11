@@ -8,6 +8,7 @@ Agent skills for the busywork of a repo, shipped as the Claude Code plugin `busy
 - `.claude-plugin/marketplace.json` and `.claude-plugin/plugin.json`: the plugin `name` is `busywork` in both.
 - `scripts/check_skills.py`: checks frontmatter, manifest and personal data. Run it before every commit, with PyYAML installed (`pip install pyyaml`): without it the YAML check is skipped, and CI runs it anyway.
 - `scripts/skill_novelty.py` and `evals/novelty/<skill>.json`: measure what a skill teaches the model (see Measuring a skill). The questions live outside `skills/` so the plugin does not ship them.
+- `scripts/flow_metrics.py`: compares a repo's delivery flow (CI minutes, PR time to merge, red first runs, merges per week, releases) in two equal windows around a date; its output is the README's Results table. Rerun it there when the numbers change.
 
 ## Skill rules
 
