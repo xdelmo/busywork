@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.2.0
+
+- Added: `scripts/flow_metrics.py` compares a repo's delivery flow in two windows around a date; the README shows the results on a real repo (#27).
+- Fixed: `release` reads closing keywords from the PR body, so the leftover-issue loop works on `gh` without `closingIssuesReferences` (#25).
+- CI: docs-only PRs skip the heavy jobs, post-merge runs test on Ubuntu only, and the ruleset on `devel` and `main` requires the `ci-ok` gate (#29, #33, #35).
+- The README opens with an illustration (#31).
+
 ## 1.1.0
 
 - Fixed: `fast-ci`, `improve`, `quality-ci` and `release` had a `description` that was not valid YAML, so Claude Code dropped every frontmatter field. `scripts/check_skills.py` now rejects such frontmatter.

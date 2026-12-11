@@ -1,6 +1,6 @@
 {
   "name": "busywork",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Let agents do the busywork of a repo: fast and quality CI, merging PRs, releases, README, docs, and a self-improvement loop. You do the work that matters.",
   "author": {
     "name": "xdelmo",
