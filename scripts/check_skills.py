@@ -4,6 +4,11 @@ import re
 import sys
 from pathlib import Path
 
+try:
+    import yaml
+except ImportError:
+    yaml = None
+
 NAME_RE = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
 EMAIL_RE = re.compile(r"[\w.+-]+@[\w-]+(\.[\w-]+)+")
 PRIVATE_PATTERNS = [
@@ -56,13 +61,30 @@ def parse_frontmatter(text):
     return None
 
 
+def yaml_error(text):
+    if yaml is None:
+        return None
+    block = text.split("\n---", 1)[0].split("\n", 1)[-1]
+    try:
+        data = yaml.safe_load(block)
+    except yaml.YAMLError as exc:
+        return str(exc).splitlines()[0]
+    if not isinstance(data, dict):
+        return "frontmatter is not a mapping"
+    return None
+
+
 def check_skill(skill_dir):
     path = skill_dir / "SKILL.md"
     if not path.is_file():
         return [f"{skill_dir}: missing SKILL.md"]
-    fields = parse_frontmatter(path.read_text(encoding="utf-8"))
+    text = path.read_text(encoding="utf-8")
+    fields = parse_frontmatter(text)
     if fields is None:
         return [f"{path}: missing frontmatter"]
+    problem = yaml_error(text)
+    if problem:
+        return [f"{path}: frontmatter is not valid YAML, Claude Code would drop every field: {problem}"]
     errors = []
     name = fields.get("name", "")
     if name != skill_dir.name:
@@ -113,6 +135,8 @@ def check_repo(root):
 def main():
     root = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).resolve().parent.parent
     errors = check_repo(root)
+    if yaml is None:
+        print("PyYAML not installed: frontmatter YAML not checked (pip install pyyaml)")
     for error in errors:
         print(error)
     if errors:

@@ -1,6 +1,7 @@
 ---
 name: release
-description: Publishes a release: opens the release PR from the integration branch (such as devel) to the default branch, then SemVer from Conventional Commits, version files, annotated tag, GitHub Release notes. Also closes leftover issues and cleans merged branches and worktrees. Use when a release PR lands or the user says "cut a release", "release this", "tag it", "publish a version", "create a GitHub release", "bump the version", "what version would this be?".
+description: >-
+  Publishes a release: opens the release PR from the integration branch (such as devel) to the default branch, then SemVer from Conventional Commits, version files, annotated tag, GitHub Release notes. Also closes leftover issues and cleans merged branches and worktrees. Use when a release PR lands or the user says "cut a release", "release this", "tag it", "publish a version", "create a GitHub release", "bump the version", "what version would this be?".
 license: MIT
 ---
 
