@@ -104,13 +104,13 @@ git log --format=%s "$prev..$new" | grep -oE 'pull request #[0-9]+|\(#[0-9]+\)' 
 
 `merge` produces `Merge pull request #N` subjects; `squash` and `rebase` usually leave `(#N)` at the end of the subject. If the list is empty, take the PRs from `gh pr list --state merged --base <default branch> --search "merged:>=<date of $prev>" --json number -q '.[].number'`.
 
-Then the `gh` loop over the printed numbers, with no git inside:
+Then the `gh` loop over the printed numbers, with no git inside. It reads the closing keywords from the PR body, so it also works on `gh` releases that lack the `closingIssuesReferences` field:
 
 ```bash
 printf '%s\n' 12 14 16 |
   while read pr; do
-    gh pr view "$pr" --json closingIssuesReferences,headRefName \
-      -q '(.closingIssuesReferences[].number), (.headRefName | capture("/(?<n>[0-9]+)-").n // empty)'
+    gh pr view "$pr" --json body,headRefName \
+      -q '(.body | [scan("(?i)\\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?):? +#([0-9]+)")[0]] | .[]), (.headRefName | capture("/(?<n>[0-9]+)-").n // empty)'
   done | sort -un |
   while read n; do
     [ "$(gh issue view "$n" --json state -q .state)" = OPEN ] || continue
