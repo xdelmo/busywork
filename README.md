@@ -1,5 +1,7 @@
 # busywork
 
+![A developer works on one piece that matters while small robots run CI, merge branches, tag a release and update the docs around them](assets/readme-hero.webp)
+
 Let agents do the busywork. You do the work that matters.
 
 Every repo carries the same chores: a slow CI, PRs waiting to be merged, a release to tag, a README that drifted from the code, docs one change behind. busywork is a Claude Code plugin with eight skills that do those chores the way your repo wants them done, and stop to ask when they cannot know.
