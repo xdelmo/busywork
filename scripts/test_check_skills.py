@@ -8,6 +8,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from check_skills import check_privacy, check_repo
 
+try:
+    import yaml
+except ImportError:
+    yaml = None
+
 
 def make_repo(root, skills, listed=None, frontmatter=None):
     (root / ".claude-plugin").mkdir()
@@ -77,6 +82,11 @@ class CheckRepoTest(unittest.TestCase):
         (d / "SKILL.md").write_text("---\nname: fast-ci\ndescription: >-\n  Does a thing\n  over two lines.\nlicense: MIT\n---\n", encoding="utf-8")
         (self.root / ".claude-plugin" / "plugin.json").write_text(json.dumps({"name": "busywork", "skills": ["./skills/fast-ci"]}), encoding="utf-8")
         self.assertEqual(check_repo(self.root), [])
+
+    @unittest.skipUnless(yaml, "PyYAML not installed")
+    def test_frontmatter_must_be_valid_yaml(self):
+        errs = self.errors(["fast-ci"], description="Checks things: with a colon.")
+        self.assertTrue(any("YAML" in e for e in errs))
 
     def test_privacy_in_skill_file(self):
         make_repo(self.root, ["fast-ci"])

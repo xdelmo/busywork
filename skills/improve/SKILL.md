@@ -1,6 +1,7 @@
 ---
 name: improve
-description: Improves a repo on its own, one round at a time: finds an evidenced improvement, fixes it with docs in a worktree, verifies, ships with green CI, logs the round. Use when the user says "improve the project by yourself", "self-improvement loop", "keep improving the repo", "work on the project on your own", "/loop /busywork:improve", "find what to fix and fix it", even without naming the skill. Not for raising one metric chosen beforehand, and not for an audit that changes nothing.
+description: >-
+  Improves a repo on its own, one round at a time: finds an evidenced improvement, fixes it with docs in a worktree, verifies, ships with green CI, logs the round. Use when the user says "improve the project by yourself", "self-improvement loop", "keep improving the repo", "work on the project on your own", "/loop /busywork:improve", "find what to fix and fix it", even without naming the skill. Not for raising one metric chosen beforehand, and not for an audit that changes nothing.
 license: MIT
 ---
 

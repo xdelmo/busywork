@@ -1,6 +1,7 @@
 ---
 name: fast-ci
-description: Speeds up slow GitHub Actions CI: concurrency cancellation, docs-only and post-merge filtering, correct cache keys, balanced shards. Use when the user says "CI is slow", "speed up the CI", "cancel old runs", "skip CI on docs PRs", "fix the cache keys", "balance the shards", or when a repo's workflows lack concurrency, run heavy build/E2E jobs on docs-only PRs or post-merge pushes, or key browser caches on the full lockfile.
+description: >-
+  Speeds up slow GitHub Actions CI: concurrency cancellation, docs-only and post-merge filtering, correct cache keys, balanced shards. Use when the user says "CI is slow", "speed up the CI", "cancel old runs", "skip CI on docs PRs", "fix the cache keys", "balance the shards", or when a repo's workflows lack concurrency, run heavy build/E2E jobs on docs-only PRs or post-merge pushes, or key browser caches on the full lockfile.
 license: MIT
 ---
 
