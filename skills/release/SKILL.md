@@ -122,12 +122,7 @@ Review the list before closing: a branch `<prefix>/<n>-...` that only solved par
 
 ## 6. Clean up branches and worktrees
 
-If the project has a cleanup script, use it (plan first, then run). Otherwise:
-- `git fetch --prune` and `git worktree prune`.
-- A branch goes only if a **merged** PR has exactly its tip as head (`gh pr list --state merged --head <branch> --json headRefOid`): a commit added after the merge keeps it alive.
-- A worktree goes only if it is clean (no untracked files either), not `locked`, not the main checkout, and no session works in it. `git worktree remove <path>` without `--force` already refuses one with changes.
-- Show the plan to the user before deleting. No `--force`, no `git worktree remove --force`.
-- The default branch and integration branches (`main`, `master`, `devel`, `develop`) are never deleted. Release branches (`release/*`, and `archive/*`) are never deleted when `keep-release-branches` is `yes`, locally or on the remote; when it is `no`, a merged release branch is deleted with the rest of the plan.
+If the project has a cleanup script, use it (plan first, then run). Otherwise follow `/busywork:cleanup`: it previews the merged branches and worktrees, removes them after the user's yes, and applies `integration-branch` and `keep-release-branches`.
 
 ## 7. Final checks
 
