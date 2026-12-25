@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.3.1
+
+- Fixed: the README gives the full update steps. Refreshing the marketplace alone does not update the installed plugin (#49).
+- The README lists the requirements (GitHub, `gh`, Python 3 for three skills), how to call the skills and their limits (#49).
+- The README results are measured again on two weeks per side (#49).
+- New logo, and a README hero built from it (#49).
+
 ## 1.3.0
 
 - Added: `flaky` finds tests that failed and passed on the same commit, measures how often each fails, fixes the cause and proves the fix (#45).
