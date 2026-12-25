@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.3.2
+
+- The text in the README hero is redrawn with Archivo, an open font, and the crossed-out chores are easier to read (#54).
+- Removed the internal working notes in `docs/superpowers` (#56).
+
 ## 1.3.1
 
 - Fixed: the README gives the full update steps. Refreshing the marketplace alone does not update the installed plugin (#49).
