@@ -1,6 +1,6 @@
 # busywork
 
-![A developer works on one piece that matters while small robots run CI, merge branches, tag a release and update the docs around them](assets/readme-hero.webp)
+![busywork: one line runs out of the logo and crosses off the chores (speed up the CI, fix the flaky test, merge the green PRs, tag the release, delete old branches, update the README) and leaves "the work that matters"](assets/readme-hero.svg)
 
 Let agents do the busywork. You do the work that matters.
 
