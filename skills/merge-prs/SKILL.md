@@ -91,7 +91,18 @@ done
 
 On notification redo the inventory: merged ones are gone, red ones go to section 5, ones sent behind to section 6.
 
-**B. Otherwise** run `gh pr checks <n> --watch --fail-fast` in the background and wait for the notification. Never poll by hand. Where the base has required checks, add `--required`: an optional job stuck in the queue would hold you for nothing. Then read the full list once, as in section 1. If a required check appears twice, a push run and a pull request run share the commit: trust the one from `gh run list --event pull_request --commit <sha>`.
+**B. Otherwise** run `gh pr checks <n> --watch --fail-fast` in the background and wait for the notification. Never poll by hand. Where the base has required checks, run this in the background instead: an optional job stuck in the queue would hold you for nothing, and `--required --watch` exits at once while a gate job that `needs` the others does not exist yet.
+
+```bash
+n=<n>
+for i in $(seq 120); do
+  out=$(gh pr checks "$n" --required 2>&1); code=$?
+  case "$code:$out" in 8:*|*"no required checks"*|*"no checks reported"*) sleep 15 ;; *) break ;; esac
+done
+echo "exit $code"; gh pr checks "$n" | cut -f1,2
+```
+
+It gives up after 30 minutes. Read the printed list as in section 1. If a required check appears twice, a push run and a pull request run share the commit: trust the one from `gh run list --event pull_request --commit <sha>`.
 
 ## 4. Merging
 
