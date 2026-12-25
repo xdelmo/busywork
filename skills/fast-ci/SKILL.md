@@ -30,6 +30,7 @@ Before changing anything, read the `## Repo conventions` section of the project'
 Apply these structural fixes in `.github/workflows/` before touching stack-specific steps:
 
 - **Cancel superseded runs**: add `concurrency: { group: <workflow>-${{ github.ref }}, cancel-in-progress: true }` on verification workflows. Keep `cancel-in-progress: false` on deploy jobs that must finish.
+- **Limit every job**: set `timeout-minutes` at job level (a limit on a step does not cover the job). Without it a stuck job holds the PR and a runner for GitHub's default of 6 hours. Use about 3 times the slowest normal run from step 1, at least 5 minutes, so a slow runner does not turn a good run red. A job that calls a reusable workflow (`uses:`) cannot have it: set it inside the called workflow.
 - **Keep manual escape hatches**: add `workflow_dispatch:` to run the full suite on demand on any branch.
 - **Classify changes instead of `paths-ignore:`**: `paths-ignore:` skips the whole workflow and leaves ruleset-required checks (`ci-ok`) pending forever. Add an initial `changes` (`Detect Changes`) job (`permissions: { contents: read, pull-requests: read }`) that outputs booleans for downstream jobs:
   - `pull_request`: query `gh api --paginate "repos/$GH_REPO/pulls/$PR_NUMBER/files"` and capture both `.filename` and `.previous_filename` (for renames/deletions).
