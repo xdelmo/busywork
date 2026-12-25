@@ -1,6 +1,6 @@
 # busywork
 
-![A developer works on one piece that matters while small robots run CI, merge branches, tag a release and update the docs around them](assets/readme-hero.webp)
+![busywork: one line runs out of the logo and crosses off the chores (speed up the CI, fix the flaky test, merge the green PRs, tag the release, delete old branches, update the README) and leaves "the work that matters"](assets/readme-hero.svg)
 
 Let agents do the busywork. You do the work that matters.
 
@@ -17,7 +17,17 @@ In Claude Code:
 /plugin install busywork@xdelmo
 ```
 
-Update later with `/plugin marketplace update xdelmo`.
+You need:
+
+- A repo on GitHub and the [`gh` CLI](https://cli.github.com), authenticated.
+- Python 3 for `/busywork:cleanup`, `/busywork:flaky` and `/busywork:readme`, which run small scripts with no packages to install.
+
+To update later, run these in a terminal and restart Claude Code:
+
+```
+claude plugin marketplace update xdelmo
+claude plugin update busywork@xdelmo
+```
 
 ## First step: `/busywork:setup`
 
@@ -47,10 +57,16 @@ The skills never guess how your repo works. Run `/busywork:setup` once per repo:
 
 ## Skills
 
+Call a skill by name, or describe the chore ("clean up the branches", "why is CI slow?") and Claude picks it. To let the repo improve itself round after round:
+
+```
+/loop /busywork:improve
+```
+
 | Skill | What it does |
 |---|---|
-| `/busywork:improve` | Improves the repo on its own, one round at a time: finds an improvement backed by evidence, fixes it with its docs, ships it with green CI and logs the round. Pair it with `/loop`. |
 | `/busywork:setup` | Writes the repo conventions the other skills follow. |
+| `/busywork:improve` | Improves the repo on its own, one round at a time: finds an improvement backed by evidence, fixes it with its docs, ships it with green CI and logs the round. Pair it with `/loop`. |
 | `/busywork:fast-ci` | Speeds up slow GitHub Actions: concurrency cancellation, docs-only and post-merge filtering, correct cache keys, balanced shards. |
 | `/busywork:quality-ci` | Adds a quality CI to a frontend repo: lint, typecheck, tests, build, e2e with axe, Lighthouse, npm audit, Dependabot, CodeQL, a `ci-ok` gate. |
 | `/busywork:flaky` | Finds tests that failed and passed on the same commit, measures how often each fails, fixes the cause and proves the fix. |
@@ -60,25 +76,25 @@ The skills never guess how your repo works. Run `/busywork:setup` once per repo:
 | `/busywork:readme` | Creates or updates the README with real screenshots, and aligns the repo description and topics. |
 | `/busywork:docs` | Creates a MkDocs Material site styled like the project and keeps it current with every change. |
 
-The skills need the `gh` CLI, authenticated, for anything that touches GitHub.
+These skills act on your repo: they push branches, open and merge PRs, and publish releases. They are built for GitHub: GitLab and Bitbucket are not supported. `/busywork:quality-ci` is for frontend projects only.
 
 ## Results
 
-Measured on [Portfolio-minimal](https://github.com/xdelmo/Portfolio-minimal), the repo these skills were written for. The split is 2026-12-07, when its CI got the `/busywork:fast-ci` changes (concurrency cancellation, docs-only and post-merge filtering, cache keys) in [PR #725](https://github.com/xdelmo/Portfolio-minimal/pull/725). Only four days had passed, so both windows are four days long.
+Measured on [Portfolio-minimal](https://github.com/xdelmo/Portfolio-minimal), the repo these skills were written for. The split is 2026-12-07, when its CI got the `/busywork:fast-ci` changes (concurrency cancellation, docs-only and post-merge filtering, cache keys) in [PR #725](https://github.com/xdelmo/Portfolio-minimal/pull/725). Each window is 14 days, Monday to Sunday: 23 November to 6 December, and 7 to 20 December.
 
 ```
-python3 scripts/flow_metrics.py --repo xdelmo/Portfolio-minimal --split 2026-12-07 --workflow CI
+python3 scripts/flow_metrics.py --repo xdelmo/Portfolio-minimal --split 2026-12-07 --days 14 --workflow CI
 ```
 
 | Metric | Before | After | Change | n before | n after |
 |---|---|---|---|---|---|
-| CI run on a PR, minutes (median of green runs) | 9.2 | 6.4 | -30% | 17 | 48 |
-| PR opened to merged, hours (median) | 0.3 | 0.1 | -57% | 16 | 49 |
-| PRs whose first CI run failed, % | 12.5 | 6.1 | -6.4 pp | 16 | 49 |
-| PRs merged per week | 28.0 | 85.8 | +206% | 16 | 49 |
-| Releases | 2.0 | 3.0 | +50% | 2 | 3 |
+| CI run on a PR, minutes (median of green runs) | 12.4 | 6.5 | -48% | 58 | 64 |
+| PR opened to merged, hours (median) | 0.3 | 0.1 | -64% | 52 | 65 |
+| PRs whose first CI run failed, % | 15.4 | 6.2 | -9.2 pp | 52 | 65 |
+| PRs merged per week | 26.0 | 32.5 | +25% | 52 | 65 |
+| Releases | 7.0 | 5.0 | -29% | 7 | 5 |
 
-Read it with its limits: one maintainer, one repo, four days per side (Thursday to Sunday before, Monday to Thursday after), and the other skills were already in use before the split, so this measures the CI change, not the whole plugin. Other work landed in the same days. The numbers will be measured again with 30-day windows.
+Read it with its limits: one maintainer, one repo, two weeks per side, and the other skills were already in use before the split, so this measures the CI change, not the whole plugin. Other work landed in the same days. The numbers will be measured again with 30-day windows.
 
 To measure your own repo, pick the day you adopted a skill:
 

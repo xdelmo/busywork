@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256"
+     role="img" aria-labelledby="title">
+  <title id="title">busywork</title>
+  <path fill="#14140F" fill-rule="evenodd" d="
+    M 44 62
+    L 82 24
+    V 114
+    C 92 95 112 88 138 88
+    C 184 88 212 117 212 160
+    C 212 203 184 232 138 232
+    C 112 232 92 225 82 206
+    V 232
+    H 44
+    Z
+    M 82 148
+    C 92 129 112 122 138 122
+    C 162 122 176 138 176 160
+    C 176 182 162 198 138 198
+    C 112 198 92 191 82 172
+    Z"/>
+</svg>
