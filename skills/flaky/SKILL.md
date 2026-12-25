@@ -49,6 +49,8 @@ Repeat the test alone, with retries off, in the environment where it failed (sam
 | Go | `go test -run '^TestName$' -count=20 ./pkg` |
 | Others | a shell loop of 20 runs of that one test, counting the non-zero exits |
 
+Passes count only if the run reaches the step that failed. Print what the test touches there, or break that step on purpose and see the test go red: the same test can take another path on another OS (on macOS, WebKit skips links with `Tab`, so a keyboard test never got to the link that failed on Linux).
+
 If it never fails alone, bring back what CI has and the local run does not: the whole file (order and shared state), the same number of workers, a slower CPU, another timezone. If it still does not fail, measure in CI on a branch.
 
 Done when you have a rate, `failures / runs`, or a written reason why it could not be reproduced.
@@ -63,7 +65,7 @@ A longer timeout, a fixed sleep, one more retry, a skip or a weaker assertion hi
 
 ## 5. Prove it
 
-Repeat the measure with the fix, in the same environment. Zero failures count only over enough runs: about 3 divided by the rate from section 3. A test that failed 1 time in 20 needs 60 clean runs; 20 clean runs would happen by luck more than a third of the time.
+Repeat the measure with the fix, in the same environment. The old test must fail under that same measure, simulated or real: if it passes too, the measure proves nothing about the fix. Zero failures count only over enough runs: about 3 divided by the rate from section 3. A test that failed 1 time in 20 needs 60 clean runs; 20 clean runs would happen by luck more than a third of the time.
 
 Then follow the project's flow: branch, PR with the rate before and after, green CI, merge with `merge-method`.
 
