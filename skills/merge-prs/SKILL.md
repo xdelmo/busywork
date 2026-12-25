@@ -60,7 +60,7 @@ Zero runs means no CI, so not green: report it instead of merging. A new non-emp
 | Release | base default branch from `integration-branch`/`release/*` | analyze, then ask for the yes |
 | Green | checks passed, `mergeStateStatus` `CLEAN` or `HAS_HOOKS` | merge (section 4) |
 | Pending | `gh pr checks` exit 8 (even if `BLOCKED`: often only the running check blocks) | wait (section 3) |
-| Red | failed checks, or `UNSTABLE` | diagnose and report (section 5) |
+| Red | failed checks. `UNSTABLE` can also mean that an optional check is still `pending`: with the required ones passed and no `fail` line, that is green | diagnose and report (section 5) |
 | Behind | `BEHIND` | bring in the base (section 6), then wait for CI |
 | Conflict | `mergeable: CONFLICTING` / `DIRTY` | resolve (section 6), then wait for CI |
 | Blocked | `BLOCKED` with all checks green | review required or protection rule: report, do not bypass |
