@@ -39,7 +39,7 @@ E2E tests are named `*.e2e.ts` because Vitest and Jest pick up `*.spec.ts` and `
 
 If `verify` does not run ESLint, add it (`eslint --max-warnings=0`) so red lint is not discovered only in CI.
 
-If the project already has a CI, add only the missing pieces and respect its checks (use `/busywork:fast-ci` to align or speed up an existing CI or to shard large suites). The `ci.yml` template already includes `workflow_dispatch`, the `changes` job (docs-only PRs skip `build`/`e2e`/`lighthouse`, post-merge `push` skips `e2e`/`lighthouse`), `--no-audit --no-fund`, the Playwright browser cache keyed on the `@playwright/test` version, and `ci-ok` accepting `skipped`. If PRs do not target the default branch (for example `devel`), add `target-branch` to `dependabot.yml`. Event values (`github.event.*`, `github.head_ref`) enter workflows only as the whole value of an `env:` key, then are read as `env.X`.
+If the project already has a CI, add only the missing pieces and respect its checks (use `/busywork:fast-ci` to align or speed up an existing CI or to shard large suites). The `ci.yml` template already includes `workflow_dispatch`, the `changes` job (docs-only PRs skip `build`/`e2e`/`lighthouse`, post-merge `push` skips `e2e`/`lighthouse`), `--no-audit --no-fund`, the Playwright browser cache keyed on the `@playwright/test` version, `timeout-minutes` on every job (raise it if a normal run takes more than a third of it), and `ci-ok` accepting `skipped`. If PRs do not target the default branch (for example `devel`), add `target-branch` to `dependabot.yml`. Event values (`github.event.*`, `github.head_ref`) enter workflows only as the whole value of an `env:` key, then are read as `env.X`.
 
 Done when every command that `ci.yml` runs exists in `package.json`.
 
