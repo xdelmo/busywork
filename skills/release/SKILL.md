@@ -74,7 +74,7 @@ gh release create "$new" --title "$new" --notes-file notes.md --verify-tag
    ```bash
    gh pr create --base <default> --head "release/$new" --title "chore(release): $new" --body-file notes.md
    ```
-4. Wait for green CI (`gh pr checks <n> --watch`), then merge with the `merge-method` flag. Asking for the release is the user's yes for this PR. Add `--delete-branch` only when `keep-release-branches` is `no`.
+4. Wait for green CI (`gh pr checks <n> --watch`; where the default branch has required checks, the loop in `merge-prs` section 3B, and no line may be `fail`), then merge with the `merge-method` flag. Asking for the release is the user's yes for this PR. Add `--delete-branch` only when `keep-release-branches` is `no`.
 5. Tag what landed and publish:
    ```bash
    git fetch origin
