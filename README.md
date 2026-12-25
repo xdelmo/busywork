@@ -4,7 +4,7 @@
 
 Let agents do the busywork. You do the work that matters.
 
-Every repo carries the same chores: a slow CI, PRs waiting to be merged, a release to tag, a README that drifted from the code, docs one change behind. busywork is a Claude Code plugin with eight skills that do those chores the way your repo wants them done, and stop to ask when they cannot know.
+Every repo carries the same chores: a slow CI, PRs waiting to be merged, a release to tag, a README that drifted from the code, docs one change behind. busywork is a Claude Code plugin with ten skills that do those chores the way your repo wants them done, and stop to ask when they cannot know.
 
 Why it exists and how the skills fit together: [busywork, handing a repository’s chores to agents](https://www.emanueledelmonte.it/en/blog/busywork-agent-skills).
 
@@ -53,8 +53,10 @@ The skills never guess how your repo works. Run `/busywork:setup` once per repo:
 | `/busywork:setup` | Writes the repo conventions the other skills follow. |
 | `/busywork:fast-ci` | Speeds up slow GitHub Actions: concurrency cancellation, docs-only and post-merge filtering, correct cache keys, balanced shards. |
 | `/busywork:quality-ci` | Adds a quality CI to a frontend repo: lint, typecheck, tests, build, e2e with axe, Lighthouse, npm audit, Dependabot, CodeQL, a `ci-ok` gate. |
+| `/busywork:flaky` | Finds tests that failed and passed on the same commit, measures how often each fails, fixes the cause and proves the fix. |
 | `/busywork:merge-prs` | Merges open PRs whose CI is green and resolves their conflicts with the repo's merge method. |
 | `/busywork:release` | Opens the release PR from the integration branch to the default branch, then versions, tags, publishes the GitHub Release, closes leftover issues and cleans up. |
+| `/busywork:cleanup` | Removes local branches and worktrees whose PR is merged, after a preview, explains the doubtful ones, and prepares the command for the remote ones. |
 | `/busywork:readme` | Creates or updates the README with real screenshots, and aligns the repo description and topics. |
 | `/busywork:docs` | Creates a MkDocs Material site styled like the project and keeps it current with every change. |
 

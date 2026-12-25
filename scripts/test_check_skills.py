@@ -1,4 +1,5 @@
 import json
+import re
 import sys
 import tempfile
 import unittest
@@ -104,6 +105,25 @@ class CheckPrivacyTest(unittest.TestCase):
         for text in ["123+xdelmo@users.noreply.github.com", "https://github.com/xdelmo/busywork", "legacy agent files"]:
             with self.subTest(text=text):
                 self.assertEqual(check_privacy(text, "f.md"), [])
+
+
+def jobs_without_timeout(text):
+    jobs = re.split(r"(?m)^(?=  [\w-]+:\s*$)", text[re.search(r"(?m)^jobs:", text).start():])[1:]
+    return [job.split(":")[0].strip() for job in jobs if not re.search(r"(?m)^    (timeout-minutes: \d+|uses: .+)$", job)]
+
+
+class WorkflowTimeouts(unittest.TestCase):
+    def test_every_job_has_a_limit(self):
+        root = Path(__file__).resolve().parent.parent
+        files = [*root.glob(".github/workflows/*.yml"), *root.glob("skills/*/templates/.github/workflows/*.yml")]
+        self.assertGreaterEqual(len(files), 3)
+        for path in files:
+            with self.subTest(path=path.name):
+                self.assertEqual(jobs_without_timeout(path.read_text(encoding="utf-8")), [])
+
+    def test_step_limit_does_not_count(self):
+        text = "jobs:\n  a:\n    timeout-minutes: 5\n  b:\n    steps:\n      - run: x\n        timeout-minutes: 5\n"
+        self.assertEqual(jobs_without_timeout(text), ["b"])
 
 
 if __name__ == "__main__":

@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.3.0
+
+- Added: `flaky` finds tests that failed and passed on the same commit, measures how often each fails, fixes the cause and proves the fix (#45).
+- Added: `cleanup` removes merged branches and worktrees after a preview, and explains the doubtful ones. `release` uses it for its last step (#41).
+- Changed: `improve` rotates across the areas of the repo, also takes on security, UI and broken flows, checks that new tests fail without the change, and collects the questions for the user in one issue (#40).
+- Changed: `improve` keeps undisclosed vulnerabilities out of public issues, and stops a `/loop` that runs on a fixed interval (#40).
+- Changed: every job in the `quality-ci` template has a time limit, and `fast-ci` explains how to choose it (#44).
+
 ## 1.2.0
 
 - Added: `scripts/flow_metrics.py` compares a repo's delivery flow in two windows around a date; the README shows the results on a real repo (#27).
