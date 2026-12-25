@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.3.3
+
+- Fixed: where the base branch has required checks, `merge-prs` and `release` wait only for those. An optional job stuck in the queue no longer holds the merge; one that failed still stops it (#62).
+- Fixed: `merge-prs` no longer treats a PR as red when an optional check is only pending (#62).
+- Changed: `flaky` counts a local pass only if the run reaches the step that fails in CI (#60).
+
 ## 1.3.2
 
 - The text in the README hero is redrawn with Archivo, an open font, and the crossed-out chores are easier to read (#54).
