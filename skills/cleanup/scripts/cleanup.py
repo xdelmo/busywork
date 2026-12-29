@@ -11,7 +11,7 @@ import sys
 from concurrent.futures import ThreadPoolExecutor
 
 PROTECTED = re.compile(r"(main|master|devel|develop|gh-pages)$")
-RELEASE = re.compile(r"(archive/.+|releases?/.+|releases?-v?\d.*)$")
+RELEASE = re.compile(r"(archive/.+|releases?/.+|(.*[/-])?releases?-v?\d.*)$")
 REBUILT = re.compile(
     r"(node_modules|dist|build|out|coverage|target|test-results|playwright-report|__pycache__|\.next|\.nuxt|\.astro"
     r"|\.svelte-kit|\.turbo|\.cache|\.parcel-cache|\.vite|\.venv|venv|\.pytest_cache|\.ruff_cache|\.mypy_cache"
@@ -41,20 +41,28 @@ def inside(path, folder):
 
 
 def process_folders():
-    found = {norm(os.getcwd())}
+    found = {norm(os.getcwd()): "this session"}
     if os.path.isdir("/proc/self"):
         for link in glob.glob("/proc/[0-9]*/cwd"):
             try:
-                found.add(norm(os.readlink(link)))
+                folder = norm(os.readlink(link))
+                with open(os.path.join(os.path.dirname(link), "comm"), encoding="utf-8", errors="replace") as name:
+                    found.setdefault(folder, name.read().strip())
             except OSError:
                 pass
         return found
     try:
-        listed = run(["lsof", "-a", "-d", "cwd", "-Fn"], None, check=False).stdout
+        listed = run(["lsof", "-a", "-d", "cwd", "-Fcn"], None, check=False).stdout
     except (OSError, subprocess.TimeoutExpired):
         print("WARNING: cannot see which folders other programs have open, so no worktree is removed")
         return None
-    return found | {norm(line[1:]) for line in listed.splitlines() if line.startswith("n/")}
+    program = ""
+    for line in listed.splitlines():
+        if line.startswith("c"):
+            program = line[1:]
+        elif line.startswith("n/"):
+            found.setdefault(norm(line[1:]), program)
+    return found
 
 
 def refs(repo, prefix):
@@ -103,8 +111,9 @@ def worktree_problem(tree, trees, main, busy):
         return "the worktree folder is missing"
     if busy is None:
         return "cannot tell whether a program is using the worktree"
-    if any(inside(folder, path) for folder in busy):
-        return "the worktree is in use by a program or by this session"
+    users = sorted({program for folder, program in busy.items() if inside(folder, path)})
+    if users:
+        return f"the worktree is in use by {', '.join(users)}"
     if any(other is not tree and inside(norm(other["path"]), path) for other in trees):
         return "the worktree contains another one"
     changed = git(tree["path"], "status", "--porcelain").stdout.splitlines()
@@ -116,7 +125,7 @@ def worktree_problem(tree, trees, main, busy):
     return None
 
 
-def clean(repo, apply, keep, integration, release_too, busy):
+def clean(repo, apply, keep, integration, release_too, busy, listed):
     top = git(repo, "rev-parse", "--show-toplevel").stdout.strip()
     git(top, "fetch", "--prune", "--quiet", "origin")
     if apply:
@@ -138,16 +147,19 @@ def clean(repo, apply, keep, integration, release_too, busy):
             return True
         return bool(RELEASE.match(name)) and not release_too
 
+    def outside(oid):
+        return git(main, "rev-list", "--count", oid, "--not", *trunks).stdout.strip()
+
     def merged(name, oid):
         for pull in own:
             if pull["state"] == "MERGED" and pull["headRefName"] == name:
-                if oid == pull["headRefOid"] or git(main, "merge-base", "--is-ancestor", oid, pull["headRefOid"], check=False).returncode == 0:
+                if oid == pull["headRefOid"] or outside(oid) == "0" or git(main, "merge-base", "--is-ancestor", oid, pull["headRefOid"], check=False).returncode == 0:
                     return pull["number"]
         return None
 
     def doubt(name, oid, date):
         numbers = [pull for pull in own if pull["headRefName"] == name]
-        ahead = git(main, "rev-list", "--count", oid, "--not", *trunks).stdout.strip()
+        ahead = outside(oid)
         work = f"{ahead} commits not in {', '.join(trunks)}, last {date}" if ahead != "0" else f"no commits of its own, last {date}"
         if any(pull["state"] == "MERGED" for pull in numbers):
             return f"PR #{numbers[0]['number']} merged, but the branch has later commits ({work})"
@@ -167,7 +179,8 @@ def clean(repo, apply, keep, integration, release_too, busy):
         number = merged(name, oid)
         problem = worktree_problem(tree, trees, main, busy) if tree else None
         if number is None:
-            doubts.append(f"{name}: {doubt(name, oid, date)}" + (f" [worktree {tree['path']}]" if tree else ""))
+            also = " [also on origin]" if name in remote and merged(name, remote[name][0]) is None else ""
+            doubts.append(f"{name}: {doubt(name, oid, date)}{also}" + (f" [worktree {tree['path']}]" if tree else ""))
         elif problem:
             doubts.append(f"{name}: PR #{number} merged, but {problem} [{tree['path']}]")
         else:
@@ -200,7 +213,10 @@ def clean(repo, apply, keep, integration, release_too, busy):
         if rows:
             lines.append(f"{title} ({len(rows)})")
             lines.append("\n".join(f"  {row}" for row in rows))
-    if gone:
+    first = listed.setdefault(re.sub(r"\.git$", "", url).lower(), main) if gone else main
+    if first != main:
+        lines.append(f"Merged on origin: same origin as {first}, command already listed there")
+    elif gone:
         lines.append(f"Merged on origin ({len(gone)}), command ready:")
         lines.append(f"  git -C {shlex.quote(main)} push origin --delete {' '.join(map(shlex.quote, gone))}")
     return not failed, "\n".join(lines)
@@ -216,11 +232,12 @@ def main():
     parser.add_argument("--release-branches", action="store_true")
     options = parser.parse_args()
     busy = process_folders()
+    listed = {}
     repos = [repo for repo in options.repos if len(options.repos) == 1 or os.path.isdir(os.path.join(repo, ".git"))]
 
     def attempt(repo):
         try:
-            return clean(repo, options.apply, set(options.keep), options.integration, options.release_branches, busy)
+            return clean(repo, options.apply, set(options.keep), options.integration, options.release_branches, busy, listed)
         except (RuntimeError, OSError, ValueError, subprocess.TimeoutExpired) as error:
             return False, f"\n== {os.path.basename(os.path.abspath(repo))}\nSKIPPED: {error}"
 

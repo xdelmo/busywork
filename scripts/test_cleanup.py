@@ -84,7 +84,7 @@ class CleanupTest(unittest.TestCase):
         return set(self.git("for-each-ref", "refs/heads", "--format=%(refname:short)").splitlines())
 
     def test_removes_only_merged_work(self):
-        for name, state in (("feat/done", "MERGED"), ("feat/open", "OPEN"), ("feat/closed", "CLOSED"), ("feat/alone", None), ("release/1.0", "MERGED"), ("v2", "MERGED")):
+        for name, state in (("feat/done", "MERGED"), ("feat/open", "OPEN"), ("feat/closed", "CLOSED"), ("feat/alone", None), ("release/1.0", "MERGED"), ("chore/379-release-v0.7.4", "MERGED"), ("v2", "MERGED")):
             self.branch(name, state)
         self.branch("feat/fork", "MERGED", fork=True)
         self.branch("feat/base", "MERGED")
@@ -99,6 +99,24 @@ class CleanupTest(unittest.TestCase):
         self.assertIn("feat/closed: PR #3 closed without merging", self.output)
         self.assertIn("feat/fresh: no PR (no commits of its own", self.output)
         self.assertIn("feat/done", self.git("ls-remote", "--heads", "origin"))
+        lines = {line.strip().split(":")[0]: line for line in self.output.splitlines()}
+        self.assertIn("[also on origin]", lines["feat/closed"])
+        self.assertNotIn("[also on origin]", lines["feat/fresh"])
+
+    def test_two_clones_print_one_remote_command(self):
+        self.branch("feat/done", "MERGED")
+        clone = os.path.join(self.base, "clone")
+        subprocess.run(["git", "clone", "-q", os.path.join(self.base, "origin.git"), clone], check=True)
+        self.assertEqual(self.clean(self.repo, clone), 0, self.output)
+        self.assertEqual(self.output.count("push origin --delete feat/done"), 1, self.output)
+
+    def test_merged_branch_that_caught_up_with_base_goes(self):
+        self.branch("feat/caught-up", "MERGED")
+        self.git("merge", "-q", "--no-ff", "-m", "merge", "feat/caught-up")
+        self.commit("main", "other work")
+        self.git("branch", "-f", "feat/caught-up", "main")
+        self.clean("--apply")
+        self.assertNotIn("feat/caught-up", self.names(), self.output)
 
     def test_commit_after_merge_keeps_branch(self):
         self.branch("feat/more", "MERGED")
@@ -140,6 +158,7 @@ class CleanupTest(unittest.TestCase):
             self.assertIn("cannot tell whether a program is using", self.output)
         else:
             self.assertIn(".env", self.output)
+            self.assertIn("in use by this session", self.output)
         self.assertNotIn("A=2", self.output)
 
     def test_other_process_in_worktree(self):
@@ -151,6 +170,8 @@ class CleanupTest(unittest.TestCase):
         finally:
             other.communicate(b"\n")
         self.assertTrue(os.path.exists(path), self.output)
+        if os.name != "nt":
+            self.assertRegex(self.output, r"(?i)in use by .*python")
 
     def test_conventions(self):
         self.git("branch", "trunk", "main")
@@ -158,11 +179,12 @@ class CleanupTest(unittest.TestCase):
         self.pull("trunk", "MERGED")
         self.branch("release/1.0", "MERGED")
         self.branch("release/2.0")
+        self.branch("chore/release-v3.0", "MERGED")
         self.clean("--apply", "--integration", "trunk")
-        self.assertEqual(self.names(), {"main", "trunk", "release/1.0", "release/2.0"}, self.output)
+        self.assertEqual(self.names(), {"main", "trunk", "release/1.0", "release/2.0", "chore/release-v3.0"}, self.output)
         self.clean("--apply", "--integration", "trunk", "--release-branches")
         self.assertEqual(self.names(), {"main", "trunk", "release/2.0"}, self.output)
-        self.assertIn("push origin --delete release/1.0\n", self.output)
+        self.assertIn("push origin --delete chore/release-v3.0 release/1.0\n", self.output)
 
     def test_gh_failure_deletes_nothing(self):
         self.branch("feat/done", "MERGED")

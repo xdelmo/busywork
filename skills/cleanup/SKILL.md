@@ -14,7 +14,7 @@ license: MIT
 Read the `## Repo conventions` section of the project's `CLAUDE.md` (or `AGENTS.md`). Needed: `integration-branch`, `keep-release-branches`. If one is missing, stop before changing anything and tell the user to run `/busywork:setup`.
 
 - `integration-branch`: with a branch name, pass `--integration <branch>`. With `none`, omit it.
-- `keep-release-branches: yes`: pass nothing, release branches (`release/*`, `archive/*`) are kept. `no`: pass `--release-branches`, so merged ones are treated like the others.
+- `keep-release-branches: yes`: pass nothing, release branches (`release/*`, `archive/*`, and names like `chore/release-v1.2.0`) are kept. `no`: pass `--release-branches`, so merged ones are treated like the others.
 
 The default branch, `main`, `master`, `devel`, `develop` and `gh-pages` are always kept. If the project protects other branches (its `CLAUDE.md` or release doc says so), pass `--keep <branch>` for each.
 
@@ -56,7 +56,9 @@ Run the command as printed, with the names written out. If a hook or a branch ru
 | later commits after the merge | those commits are in no PR: they usually need a new one |
 | uncommitted or git-ignored files | which files; for a `.env` give only the name, never the content |
 | checked out in the main checkout | suggest `git switch <base>`, then run the script again |
-| in use or locked | leave it: another session may be working there |
+| in use (the program is named) or locked | leave it: another session may be working there |
+
+`[also on origin]` means the branch has an unmerged copy there too: removing the local one does not remove that copy, so say it.
 
 With more than five cases, group them by recommendation.
 
