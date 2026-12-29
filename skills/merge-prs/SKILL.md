@@ -40,7 +40,7 @@ gh pr list --state open --json number,title,headRefName,baseRefName,isDraft,isCr
 
 `mergeable` can be `UNKNOWN` right after a push to the base: reread after a few seconds before classifying.
 
-Checks: `gh pr checks <n>` (exit 0 all passed, 8 pending, 1 at least one failed). Exit 0 also happens with no checks at all ("no checks reported") and with a cancelled check, which the list shows as `fail`: never gate a merge on the exit code alone. Read the state column (`gh pr checks <n> | cut -f2`) and merge only when every line is `pass` or `skipping`. One exception: where the base has required checks (the count in section 3A), a line still `pending` that is not required does not hold the merge. A PR without checks is not green, report it. A job cancelled while queued (no runner) is rerun with `gh run rerun <id> --failed`, not ignored.
+Checks: `gh pr checks <n>` (exit 0 all passed, 8 pending, 1 at least one failed). Exit 0 also happens with no checks at all ("no checks reported") and with a cancelled check, which the list shows as `fail`: never gate a merge on the exit code alone. Read the state column (`gh pr checks <n> | cut -f2`) and merge only when every line is `pass` or `skipping` and at least one is `pass`: only skipped checks usually mean the real CI has not appeared yet. One exception: where the base has required checks (the count in section 3A), a line still `pending` that is not required does not hold the merge. A PR without checks is not green, report it. A job cancelled while queued (no runner) is rerun with `gh run rerun <id> --failed`, not ignored.
 
 A green result can hide a CI that never started: if `.github/workflows/` has workflows triggered on `pull_request` and the PR shows only external checks, count the runs of the head commit:
 
@@ -91,18 +91,17 @@ done
 
 On notification redo the inventory: merged ones are gone, red ones go to section 5, ones sent behind to section 6.
 
-**B. Otherwise** run `gh pr checks <n> --watch --fail-fast` in the background and wait for the notification. Never poll by hand. Where the base has required checks, run this in the background instead: an optional job stuck in the queue would hold you for nothing, and `--required --watch` exits at once while a gate job that `needs` the others does not exist yet.
+**B. Otherwise** run the wait in the background, alone in its call, and wait for the notification. Never poll by hand, and do not use `gh pr checks --watch`: started right after a push, it exits before GitHub has created the checks.
 
 ```bash
-n=<n>
-for i in $(seq 120); do
-  out=$(gh pr checks "$n" --required 2>&1); code=$?
-  case "$code:$out" in 8:*|*"no required checks"*|*"no checks reported"*) sleep 15 ;; *) break ;; esac
-done
-echo "exit $code"; gh pr checks "$n" | cut -f1,2
+sh <skill folder>/scripts/ci-wait.sh <n>
 ```
 
-It gives up after 30 minutes. Read the printed list as in section 1. If a required check appears twice, a push run and a pull request run share the commit: trust the one from `gh run list --event pull_request --commit <sha>`.
+It keeps waiting while there are no checks or only skipped ones. Exit 0 is green, 1 is red (at the first failed or cancelled check), 8 means still not finished after 30 minutes: read the list and report it, never merge on it.
+
+Where the base has required checks, add `--required`, because an optional job stuck in the queue would hold you for nothing. Then read the full list (`gh pr checks <n> | cut -f1,2`) as in section 1: an optional check that failed still stops the merge.
+
+If a required check appears twice, a push run and a pull request run share the commit: trust the one from `gh run list --event pull_request --commit <sha>`.
 
 ## 4. Merging
 
